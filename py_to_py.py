@@ -22,7 +22,6 @@ import inspect
 import math
 import sys
 
-from .node_util import ExplicitNodeVisitor
 from .string_repr import pretty_string
 from .source_repr import pretty_source
 
@@ -233,6 +232,22 @@ class Delimit(object):
         else:
             result.append(self.closing)
 
+
+class ExplicitNodeVisitor(ast.NodeVisitor):
+    """This expands on the ast module's NodeVisitor class
+    to remove any implicit visits.
+
+    """
+
+    def abort_visit(node):  # XXX: self?
+        msg = 'No defined handler for node of type %s'
+        raise AttributeError(msg % node.__class__.__name__)
+
+    def visit(self, node, abort=abort_visit):
+        """Visit a node."""
+        method = 'visit_' + node.__class__.__name__
+        visitor = getattr(self, method, abort)
+        return visitor(node)
 
 class SourceGenerator(ExplicitNodeVisitor):
     """This visitor is able to transform a well formed syntax tree into Python
