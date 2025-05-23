@@ -1,6 +1,4 @@
-# -*- coding: utf-8 -*-
-"""
-Part of the astor library for Python AST manipulation.
+"""Python 3 script to roundtrip parse a Python file.
 
 License: 3-clause BSD
 
@@ -1459,3 +1457,31 @@ class SourceGenerator(ExplicitNodeVisitor):
         self.write(stmt, node.target, ' in ', node.iter)
         for if_ in node.ifs:
             self.write(' if ', if_)
+
+if __name__ == '__main__':
+    import argparse
+    import os.path
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        '-d', '--dump', action='store_true',
+        help='dump the abstract syntax tree')
+    parser.add_argument(
+        'path', nargs='?', default='',
+        help='path to the Python file')
+    args = parser.parse_args()
+
+    if os.path.isfile(args.path):
+        filename = os.path.basename(args.path)
+
+        with open(args.path, 'r', encoding='utf-8') as f:
+            source = f.read()
+        node_tree = ast.parse(source, filename)
+        if args.dump:
+            print(ast.dump(node_tree))
+        else:
+            generator = SourceGenerator(' ' * 4, False, pretty_string)
+            generator.visit(node_tree)
+            generator.result.append('\n')
+            if set(generator.result[0]) == set('\n'):
+                generator.result[0] = ''
+            print(pretty_source(generator.result))
