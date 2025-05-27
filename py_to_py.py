@@ -1534,14 +1534,14 @@ def canonical(srctxt):
     return textwrap.dedent(srctxt).strip()
 
 def astorexpr(x):
-    return eval(astor.to_source(ast.Expression(body=x)))
+    return eval(to_source(ast.Expression(body=x)))
 
 def astornum(x):
     return astorexpr(ast.Num(n=x))
 
 class Comparisons(object):
 
-    to_source = staticmethod(astor.to_source)
+    to_source = staticmethod(to_source)
 
     def assertAstEqual(self, ast1, ast2):
         dmp1 = dump_tree(ast1)
