@@ -2608,6 +2608,32 @@ class GetSymbolTestCase(unittest.TestCase):
         self.assertEqual('@', get_op_symbol(ast.MatMult()))
 
 
+class PublicAPITestCase(unittest.TestCase):
+
+    def test_to_source_invalid_customize_generator(self):
+        class InvalidGenerator:
+            pass
+
+        node = ast.parse('spam = 42')
+
+        with self.assertRaises(TypeError) as cm:
+            to_source(node, source_generator_class=InvalidGenerator)
+        self.assertEqual(
+            str(cm.exception),
+            'source_generator_class should be a subclass of SourceGenerator',
+        )
+
+        with self.assertRaises(TypeError) as cm:
+            to_source(
+                node,
+                source_generator_class=SourceGenerator(indent_with=' ' * 4),
+            )
+        self.assertEqual(
+            str(cm.exception),
+            'source_generator_class should be a class',
+        )
+
+
 if __name__ == '__main__':
     import argparse
     import os.path
