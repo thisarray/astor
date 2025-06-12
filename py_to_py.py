@@ -2662,5 +2662,9 @@ if __name__ == '__main__':
                 generator.result[0] = ''
             print(pretty_source(generator.result))
     else:
-        suite = unittest.defaultTestLoader.loadTestsFromTestCase(CodegenTestCase)
-        unittest.TextTestRunner(verbosity=2).run(suite)
+        tests = [
+            unittest.defaultTestLoader.loadTestsFromTestCase(CodegenTestCase),
+            unittest.defaultTestLoader.loadTestsFromTestCase(GetSymbolTestCase),
+            unittest.defaultTestLoader.loadTestsFromTestCase(PublicAPITestCase)
+        ]
+        unittest.TextTestRunner(verbosity=2).run(unittest.TestSuite(tests))
