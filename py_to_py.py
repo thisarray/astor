@@ -2636,6 +2636,18 @@ class PublicAPITestCase(unittest.TestCase):
         )
 
 
+class SourceReprTestCase(unittest.TestCase):
+    """
+    Tests for helpers in astor.source_repr module.
+
+    Note that these APIs are not public.
+    """
+
+    def test_split_lines_unicode_support(self):
+        source = ['foobar', 'fo\u00f6b\u00e4r', '\n']
+        self.assertEqual(split_lines(source), source)
+
+
 if __name__ == '__main__':
     import argparse
     import os.path
@@ -2667,6 +2679,7 @@ if __name__ == '__main__':
         tests = [
             unittest.defaultTestLoader.loadTestsFromTestCase(CodegenTestCase),
             unittest.defaultTestLoader.loadTestsFromTestCase(GetSymbolTestCase),
-            unittest.defaultTestLoader.loadTestsFromTestCase(PublicAPITestCase)
+            unittest.defaultTestLoader.loadTestsFromTestCase(PublicAPITestCase),
+            unittest.defaultTestLoader.loadTestsFromTestCase(SourceReprTestCase)
         ]
         unittest.TextTestRunner(verbosity=2).run(unittest.TestSuite(tests))
