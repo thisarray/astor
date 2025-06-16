@@ -2609,6 +2609,59 @@ class GetSymbolTestCase(unittest.TestCase):
     def test_get_mat_mult(self):
         self.assertEqual('@', get_op_symbol(ast.MatMult()))
 
+    def test_op_data(self):
+        self.assertEqual(op_data[0], ['GeneratorExp', '', 1])
+        self.assertEqual(op_data[1], ['Assign', '', 3])
+
+        self.assertEqual(precedence_data[ast.GeneratorExp], 1)
+        self.assertEqual(precedence_data[ast.Assign], 3)
+        self.assertEqual(precedence_data[ast.Return], 11)
+        self.assertEqual(precedence_data[ast.Slice], 13)
+
+        self.assertEqual(symbol_data[ast.GeneratorExp], '')
+        self.assertEqual(symbol_data[ast.Assign], '')
+        self.assertEqual(symbol_data[ast.Or], 'or')
+        self.assertEqual(symbol_data[ast.And], 'and')
+        self.assertEqual(symbol_data[ast.Not], 'not')
+        self.assertEqual(symbol_data[ast.Eq], '==')
+        self.assertEqual(symbol_data[ast.IsNot], 'is not')
+        self.assertEqual(symbol_data[ast.Add], '+')
+        self.assertEqual(symbol_data[ast.Sub], '-')
+        self.assertEqual(symbol_data[ast.FloorDiv], '//')
+
+    def test_get_op_precedence(self):
+        for x, y, z in op_data:
+            if x in ('Index', 'ExtSlice', 'Num'):
+                # Old classes are deprecated in Python 3.8
+                continue
+            ast_class = getattr(ast, x, None)
+            if ast_class is not None:
+                self.assertEqual(z, get_op_precedence(ast_class()))
+
+    def test_get_op_symbol(self):
+        for x, y, z in op_data:
+            if x in ('Index', 'ExtSlice', 'Num'):
+                # Old classes are deprecated in Python 3.8
+                continue
+            ast_class = getattr(ast, x, None)
+            if ast_class is not None:
+                if len(y) > 0:
+                    self.assertEqual(y, get_op_symbol(ast_class()))
+                    self.assertEqual(y, get_op_symbol(ast_class(), '%s'))
+                else:
+                    self.assertEqual('', get_op_symbol(ast_class()))
+                    self.assertEqual('', get_op_symbol(ast_class(), '%s'))
+
+    def test_precedence_object(self):
+        self.assertEqual(Precedence.GeneratorExp, 1)
+        self.assertEqual(Precedence.Assign, 3)
+        self.assertEqual(Precedence.Return, 11)
+        self.assertEqual(Precedence.Slice, 13)
+
+        for x, y, z in op_data:
+            self.assertEqual(z, getattr(Precedence, x, None))
+            self.assertLess(z, Precedence.highest)
+
 
 class PublicAPITestCase(unittest.TestCase):
 
