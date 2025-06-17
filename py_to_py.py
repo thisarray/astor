@@ -23,7 +23,7 @@ import sys
 import textwrap
 import unittest
 
-op_data = """
+_OP_DATA = """
     GeneratorExp                1
 
           Assign                1
@@ -93,31 +93,39 @@ op_data = """
         Constant                1
 """
 
-op_data = [x.split() for x in op_data.splitlines()]
-op_data = [[x[0], ' '.join(x[1:-1]), int(x[-1])] for x in op_data if x]
-for index in range(1, len(op_data)):
-    op_data[index][2] *= 2
-    op_data[index][2] += op_data[index - 1][2]
+_OP_DATA = [x.split() for x in _OP_DATA.splitlines()]
+_OP_DATA = [[x[0], ' '.join(x[1:-1]), int(x[-1]) * 2]
+            for x in _OP_DATA if len(x) > 0]
+_OP_DATA[0][2] = 1
+for index in range(1, len(_OP_DATA)):
+    _OP_DATA[index][2] += _OP_DATA[index-1][2]
 
-precedence_data = dict((getattr(ast, x, None), z) for x, y, z in op_data)
-symbol_data = dict((getattr(ast, x, None), y) for x, y, z in op_data)
+_PRECEDENCE_DATA = {}
+_SYMBOL_DATA = {}
+for x, y, z in _OP_DATA:
+    key = getattr(ast, x, None)
+    if key is None:
+        continue
+    _PRECEDENCE_DATA[key] = z
+    if len(y) > 0:
+        _SYMBOL_DATA[key] = y
 
 
-def get_op_symbol(obj, fmt='%s', symbol_data=symbol_data, type=type):
+def get_op_symbol(obj: ast.AST, fmt: str ='%s') -> str:
     """Given an AST node object, returns a string containing the symbol.
     """
-    return fmt % symbol_data[type(obj)]
+    return fmt % _SYMBOL_DATA.get(type(obj), '')
 
 
-def get_op_precedence(obj, precedence_data=precedence_data, type=type):
+def get_op_precedence(obj: ast.AST) -> int:
     """Given an AST node object, returns the precedence.
     """
-    return precedence_data[type(obj)]
+    return _PRECEDENCE_DATA[type(obj)]
 
 
 class Precedence(object):
-    vars().update((x, z) for x, y, z in op_data)
-    highest = max(z for x, y, z in op_data) + 2
+    vars().update((x, z) for x, y, z in _OP_DATA)
+    highest = max(z for x, y, z in _OP_DATA) + 2
 
 
 def pretty_source(source):
@@ -2610,27 +2618,27 @@ class GetSymbolTestCase(unittest.TestCase):
         self.assertEqual('@', get_op_symbol(ast.MatMult()))
 
     def test_op_data(self):
-        self.assertEqual(op_data[0], ['GeneratorExp', '', 1])
-        self.assertEqual(op_data[1], ['Assign', '', 3])
+        self.assertEqual(_OP_DATA[0], ['GeneratorExp', '', 1])
+        self.assertEqual(_OP_DATA[1], ['Assign', '', 3])
 
-        self.assertEqual(precedence_data[ast.GeneratorExp], 1)
-        self.assertEqual(precedence_data[ast.Assign], 3)
-        self.assertEqual(precedence_data[ast.Return], 11)
-        self.assertEqual(precedence_data[ast.Slice], 13)
+        self.assertEqual(_PRECEDENCE_DATA[ast.GeneratorExp], 1)
+        self.assertEqual(_PRECEDENCE_DATA[ast.Assign], 3)
+        self.assertEqual(_PRECEDENCE_DATA[ast.Return], 11)
+        self.assertEqual(_PRECEDENCE_DATA[ast.Slice], 13)
 
-        self.assertEqual(symbol_data[ast.GeneratorExp], '')
-        self.assertEqual(symbol_data[ast.Assign], '')
-        self.assertEqual(symbol_data[ast.Or], 'or')
-        self.assertEqual(symbol_data[ast.And], 'and')
-        self.assertEqual(symbol_data[ast.Not], 'not')
-        self.assertEqual(symbol_data[ast.Eq], '==')
-        self.assertEqual(symbol_data[ast.IsNot], 'is not')
-        self.assertEqual(symbol_data[ast.Add], '+')
-        self.assertEqual(symbol_data[ast.Sub], '-')
-        self.assertEqual(symbol_data[ast.FloorDiv], '//')
+        self.assertNotIn(ast.GeneratorExp, _SYMBOL_DATA)
+        self.assertNotIn(ast.Assign, _SYMBOL_DATA)
+        self.assertEqual(_SYMBOL_DATA[ast.Or], 'or')
+        self.assertEqual(_SYMBOL_DATA[ast.And], 'and')
+        self.assertEqual(_SYMBOL_DATA[ast.Not], 'not')
+        self.assertEqual(_SYMBOL_DATA[ast.Eq], '==')
+        self.assertEqual(_SYMBOL_DATA[ast.IsNot], 'is not')
+        self.assertEqual(_SYMBOL_DATA[ast.Add], '+')
+        self.assertEqual(_SYMBOL_DATA[ast.Sub], '-')
+        self.assertEqual(_SYMBOL_DATA[ast.FloorDiv], '//')
 
     def test_get_op_precedence(self):
-        for x, y, z in op_data:
+        for x, y, z in _OP_DATA:
             if x in ('Index', 'ExtSlice', 'Num'):
                 # Old classes are deprecated in Python 3.8
                 continue
@@ -2639,7 +2647,7 @@ class GetSymbolTestCase(unittest.TestCase):
                 self.assertEqual(z, get_op_precedence(ast_class()))
 
     def test_get_op_symbol(self):
-        for x, y, z in op_data:
+        for x, y, z in _OP_DATA:
             if x in ('Index', 'ExtSlice', 'Num'):
                 # Old classes are deprecated in Python 3.8
                 continue
@@ -2658,7 +2666,7 @@ class GetSymbolTestCase(unittest.TestCase):
         self.assertEqual(Precedence.Return, 11)
         self.assertEqual(Precedence.Slice, 13)
 
-        for x, y, z in op_data:
+        for x, y, z in _OP_DATA:
             self.assertEqual(z, getattr(Precedence, x, None))
             self.assertLess(z, Precedence.highest)
 
