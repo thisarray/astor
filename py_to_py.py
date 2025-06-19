@@ -516,30 +516,16 @@ def to_source(node, indent_with=' ' * 4, add_line_information=False,
     return pretty_source(generator.result)
 
 
-def precedence_setter(AST=ast.AST, get_op_precedence=get_op_precedence,
-                      isinstance=isinstance, list=list):
-    """ This only uses a closure for performance reasons,
-        to reduce the number of attribute lookups.  (set_precedence
-        is called a lot of times.)
+def set_precedence(value, *nodes):
+    """Set the precedence of the children nodes to value.
     """
-
-    def set_precedence(value, *nodes):
-        """Set the precedence (of the parent) into the children.
-        """
-        if isinstance(value, AST):
-            value = get_op_precedence(value)
-        for node in nodes:
-            if isinstance(node, AST):
-                node._pp = value
-            elif isinstance(node, list):
-                set_precedence(value, *node)
-            else:
-                assert node is None, node
-
-    return set_precedence
-
-
-set_precedence = precedence_setter()
+    if isinstance(value, ast.AST):
+        value = get_op_precedence(value)
+    for node in nodes:
+        if isinstance(node, ast.AST):
+            node._pp = value
+        elif isinstance(node, list):
+            set_precedence(value, *node)
 
 
 class Delimit(object):
