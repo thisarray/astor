@@ -581,10 +581,7 @@ class NonExistent(object):
     pass
 
 
-def iter_node(node, name='', unknown=None,
-              # Runtime optimization
-              list=list, getattr=getattr, isinstance=isinstance,
-              enumerate=enumerate, missing=NonExistent):
+def iter_node(node, default_name='', unknown=None):
     """Iterates over an object:
 
        - If the object has a _fields attribute,
@@ -599,17 +596,19 @@ def iter_node(node, name='', unknown=None,
        - Can update an unknown set with information about
          attributes that do not exist in fields.
     """
+    result = []
     fields = getattr(node, '_fields', None)
     if fields is not None:
         for name in fields:
-            value = getattr(node, name, missing)
-            if value is not missing:
-                yield value, name
+            value = getattr(node, name, None)
+            if value is not None:
+                result.append((value, name))
         if unknown is not None:
-            unknown.update(set(vars(node)) - set(fields))
+            unknown.update(frozenset(vars(node)) - frozenset(fields))
     elif isinstance(node, list):
         for value in node:
-            yield value, name
+            result.append((value, default_name))
+    return result
 
 
 def dump_tree(node, name=None, initial_indent='', indentation='    ',
@@ -626,7 +625,7 @@ def dump_tree(node, name=None, initial_indent='', indentation='    ',
     def dump(node, name=None, indent=''):
         level = indent + indentation
         name = name and name + '=' or ''
-        values = list(iter_node(node))
+        values = iter_node(node)
         if isinstance(node, list):
             prefix, suffix = '%s[' % name, ']'
         elif values:
