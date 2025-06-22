@@ -111,7 +111,7 @@ for x, y, z in _OP_DATA:
         _SYMBOL_DATA[key] = y
 
 
-def get_op_symbol(obj: ast.AST, fmt: str ='%s') -> str:
+def get_op_symbol(obj: ast.AST, fmt: str = '%s') -> str:
     """Given an AST node object, returns a string containing the symbol.
     """
     return fmt % _SYMBOL_DATA.get(type(obj), '')
@@ -575,14 +575,8 @@ class Delimit(object):
             result.append(self.closing)
 
 
-class NonExistent(object):
-    """This is not the class you are looking for.
-    """
-    pass
-
-
-def iter_node(node, default_name='', unknown=None):
-    """Iterates over an object:
+def node_to_list(node, default_name='', unknown=None):
+    """Return an object converted to a list:
 
        - If the object has a _fields attribute,
          it gets attributes in the order of this
@@ -611,38 +605,34 @@ def iter_node(node, default_name='', unknown=None):
     return result
 
 
-def dump_tree(node, name=None, initial_indent='', indentation='    ',
-              maxline=120, maxmerged=80,
-              # Runtime optimization
-              iter_node=iter_node, special=ast.AST,
-              list=list, isinstance=isinstance, type=type, len=len):
+def dump_tree(node: ast.AST, name: str = None, initial_indent: str = '',
+              indentation: str = '    ',
+              maxline: int = 120, maxmerged: int = 80) -> str:
     """Dumps an AST or similar structure:
 
        - Pretty-prints with indentation
        - Doesn't print line/column/ctx info
 
     """
-    def dump(node, name=None, indent=''):
-        level = indent + indentation
-        name = name and name + '=' or ''
-        values = iter_node(node)
-        if isinstance(node, list):
-            prefix, suffix = '%s[' % name, ']'
-        elif values:
-            prefix, suffix = '%s%s(' % (name, type(node).__name__), ')'
-        elif isinstance(node, special):
-            prefix, suffix = name + type(node).__name__, ''
-        else:
-            return '%s%s' % (name, repr(node))
-        node = [dump(a, b, level) for a, b in values if b != 'ctx']
-        oneline = '%s%s%s' % (prefix, ', '.join(node), suffix)
-        if len(oneline) + len(indent) < maxline:
-            return '%s' % oneline
-        if node and len(prefix) + len(node[0]) < maxmerged:
-            prefix = '%s%s,' % (prefix, node.pop(0))
-        node = (',\n%s' % level).join(node).lstrip()
-        return '%s\n%s%s%s' % (prefix, level, node, suffix)
-    return dump(node, name, initial_indent)
+    level = initial_indent + indentation
+    name = name and name + '=' or ''
+    values = node_to_list(node)
+    if isinstance(node, list):
+        prefix, suffix = '%s[' % name, ']'
+    elif len(values) > 0:
+        prefix, suffix = '%s%s(' % (name, type(node).__name__), ')'
+    elif isinstance(node, ast.AST):
+        prefix, suffix = name + type(node).__name__, ''
+    else:
+        return '%s%s' % (name, repr(node))
+    node = [dump_tree(a, b, level) for a, b in values if b != 'ctx']
+    oneline = '%s%s%s' % (prefix, ', '.join(node), suffix)
+    if (len(oneline) + len(initial_indent)) < maxline:
+        return '%s' % oneline
+    if (len(node) > 0) and ((len(prefix) + len(node[0])) < maxmerged):
+        prefix = '%s%s,' % (prefix, node.pop(0))
+    node = (',\n%s' % level).join(node).lstrip()
+    return '%s\n%s%s%s' % (prefix, level, node, suffix)
 
 
 class ExplicitNodeVisitor(ast.NodeVisitor):
