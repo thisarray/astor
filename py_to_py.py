@@ -188,7 +188,7 @@ def wrap_line(line, maxline=79, result=[], count=count):
 
     # Get splittable/non-splittable groups
 
-    dgroups = list(delimiter_groups(line))
+    dgroups = delimiter_groups(line)
     unsplittable = dgroups[::2]
     splittable = dgroups[1::2]
 
@@ -197,7 +197,7 @@ def wrap_line(line, maxline=79, result=[], count=count):
 
     if max(count(x) for x in unsplittable) > maxline - indent:
         line = add_parens(line, maxline, indent)
-        dgroups = list(delimiter_groups(line))
+        dgroups = delimiter_groups(line)
         unsplittable = dgroups[::2]
         splittable = dgroups[1::2]
 
@@ -280,45 +280,44 @@ def split_group(source, pos, maxline):
     return first, source
 
 
-begin_delim = set('([{')
-end_delim = set(')]}')
-end_delim.add('):')
+_BEGIN_DELIM = frozenset('([{')
+_END_DELIM = frozenset(list(')]}') + ['):'])
 
 
-def delimiter_groups(line, begin_delim=begin_delim,
-                     end_delim=end_delim):
+def delimiter_groups(line: list) -> list:
     """Split a line into alternating groups.
        The first group cannot have a line feed inserted,
        the next one can, etc.
     """
+    result = []
     text = []
     line = iter(line)
     while True:
         # First build and yield an unsplittable group
         for item in line:
             text.append(item)
-            if item in begin_delim:
+            if item in _BEGIN_DELIM:
                 break
-        if not text:
+        if len(text) <= 0:
             break
-        yield text
+        result.append(text)
 
         # Now build and yield a splittable group
         level = 0
         text = []
         for item in line:
-            if item in begin_delim:
+            if item in _BEGIN_DELIM:
                 level += 1
-            elif item in end_delim:
+            elif item in _END_DELIM:
                 level -= 1
                 if level < 0:
-                    yield text
+                    result.append(text)
                     text = [item]
                     break
             text.append(item)
         else:
-            assert not text, text
             break
+    return result
 
 
 statements = set(['del ', 'return', 'yield ', 'if ', 'while '])
