@@ -340,7 +340,7 @@ def add_parens(line, maxline, indent, statements=statements, count=count):
             line.append(')')
 
     # That was the easy stuff.  Now for assignments.
-    groups = list(get_assign_groups(line))
+    groups = get_assign_groups(line)
     if len(groups) == 1:
         # So sad, too bad
         return line
@@ -366,21 +366,23 @@ def add_parens(line, maxline, indent, statements=statements, count=count):
 
 
 # Assignment operators
-ops = list('|^&+-*/%@~') + '<< >> // **'.split() + ['']
-ops = set(' %s= ' % x for x in ops)
+_OPS = list('|^&+-*/%@~') + '<< >> // **'.split() + ['']
+_OPS = frozenset(' %s= ' % x for x in _OPS)
 
 
-def get_assign_groups(line, ops=ops):
+def get_assign_groups(line: list) -> list:
     """ Split a line into groups by assignment (including
         augmented assignment)
     """
+    result = []
     group = []
     for item in line:
         group.append(item)
-        if item in ops:
-            yield group
+        if item in _OPS:
+            result.append(group)
             group = []
-    yield group
+    result.append(group)
+    return result
 
 
 try:
