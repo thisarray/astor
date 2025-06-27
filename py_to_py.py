@@ -387,18 +387,6 @@ def get_assign_groups(line: list) -> list:
     return result
 
 
-try:
-    special_unicode = unicode
-except NameError:
-    class special_unicode(object):
-        pass
-
-try:
-    basestring = basestring
-except NameError:
-    basestring = str
-
-
 def _properly_indented(s, line_indent):
     mylist = s.split('\n')[1:]
     mylist = [x.rstrip() for x in mylist]
@@ -438,11 +426,9 @@ def pretty_string(s, embedded, current_line, uni_lit=False,
 
     default = repr(s)
 
-    # Punt on abnormal strings
-    if (isinstance(s, special_unicode) or not isinstance(s, basestring)):
+    if not isinstance(s, str):
+        # Punt on abnormal strings
         return default
-    if uni_lit and isinstance(s, bytes):
-        return 'b' + default
 
     len_s = len(default)
 
