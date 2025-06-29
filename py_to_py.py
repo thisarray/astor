@@ -322,15 +322,15 @@ def delimiter_groups(line: list) -> list:
     return result
 
 
-statements = set(['del ', 'return', 'yield ', 'if ', 'while '])
+_STATEMENTS = frozenset(['del ', 'return', 'yield ', 'if ', 'while '])
 
 
-def add_parens(line, maxline, indent, statements=statements, count=count):
+def add_parens(line: list, maxline: int, indent: int) -> list:
     """Attempt to add parentheses around the line
        in order to make it splittable.
     """
 
-    if line[0] in statements:
+    if line[0] in _STATEMENTS:
         index = 1
         if not line[0].endswith(' '):
             index = 2
@@ -347,11 +347,11 @@ def add_parens(line, maxline, indent, statements=statements, count=count):
         # So sad, too bad
         return line
 
-    counts = list(count(x) for x in groups)
+    counts = [count(x) for x in groups]
     didwrap = False
 
     # If the LHS is large, wrap it first
-    if sum(counts[:-1]) >= maxline - indent - 4:
+    if sum(counts[:-1]) >= (maxline - indent - 4):
         for group in groups[:-1]:
             didwrap = False  # Only want to know about last group
             if len(group) > 1:
@@ -360,7 +360,7 @@ def add_parens(line, maxline, indent, statements=statements, count=count):
                 didwrap = True
 
     # Might not need to wrap the RHS if wrapped the LHS
-    if not didwrap or counts[-1] > maxline - indent - 10:
+    if (not didwrap) or (counts[-1] > (maxline - indent - 10)):
         groups[-1].insert(0, '(')
         groups[-1].append(')')
 
@@ -500,7 +500,7 @@ def to_source(node, indent_with=' ' * 4, add_line_information=False,
         indent_with, add_line_information, pretty_string)
     generator.visit(node)
     generator.result.append('\n')
-    if set(generator.result[0]) == set('\n'):
+    if frozenset(generator.result[0]) == frozenset('\n'):
         generator.result[0] = ''
     return pretty_source(generator.result)
 
@@ -2697,7 +2697,7 @@ if __name__ == '__main__':
             generator = SourceGenerator(' ' * 4, False, pretty_string)
             generator.visit(node_tree)
             generator.result.append('\n')
-            if set(generator.result[0]) == set('\n'):
+            if frozenset(generator.result[0]) == frozenset('\n'):
                 generator.result[0] = ''
             print(pretty_source(generator.result))
     else:
