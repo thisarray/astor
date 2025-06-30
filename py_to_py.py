@@ -168,11 +168,11 @@ def split_lines(source, maxline=79):
     return result
 
 
-def count(group, slen=str.__len__):
-    return sum([slen(x) for x in group])
+def total_length(group, slen=str.__len__):
+    return sum(slen(x) for x in group)
 
 
-def wrap_line(line, maxline=79, result=[], count=count):
+def wrap_line(line, maxline=79, result=[]):
     """ We have a line that is too long,
         so we're going to try to wrap it.
     """
@@ -197,7 +197,7 @@ def wrap_line(line, maxline=79, result=[], count=count):
     # If the largest non-splittable group won't fit
     # on a line, try to add parentheses to the line.
 
-    if max(count(x) for x in unsplittable) > maxline - indent:
+    if max(total_length(x) for x in unsplittable) > (maxline - indent):
         line = add_parens(line, maxline, indent)
         dgroups = delimiter_groups(line)
         unsplittable = dgroups[::2]
@@ -211,7 +211,7 @@ def wrap_line(line, maxline=79, result=[], count=count):
     extend(first)
     if not splittable:
         return result
-    pos = indent + count(first)
+    pos = indent + total_length(first)
     indentation += '    '
     indent += 4
     if indent >= maxline / 2:
@@ -229,7 +229,7 @@ def wrap_line(line, maxline=79, result=[], count=count):
 
             # Dump lines out of the splittable group
             # until the entire thing fits
-            csg = count(sg)
+            csg = total_length(sg)
             while pos + csg > maxline:
                 ready, sg = split_group(sg, pos, maxline)
                 if ready[-1].endswith(' '):
@@ -238,7 +238,7 @@ def wrap_line(line, maxline=79, result=[], count=count):
                 append('\n')
                 append(indentation)
                 pos = indent
-                csg = count(sg)
+                csg = total_length(sg)
 
             # Dump the remainder of the splittable group
             if sg:
@@ -247,7 +247,7 @@ def wrap_line(line, maxline=79, result=[], count=count):
 
         # Dump the unsplittable group, optionally
         # preceded by a linefeed.
-        cnsg = count(nsg)
+        cnsg = total_length(nsg)
         if pos > indent and pos + cnsg > maxline:
             append('\n')
             append(indentation)
@@ -347,7 +347,7 @@ def add_parens(line: list, maxline: int, indent: int) -> list:
         # So sad, too bad
         return line
 
-    counts = [count(x) for x in groups]
+    counts = [total_length(x) for x in groups]
     didwrap = False
 
     # If the LHS is large, wrap it first
