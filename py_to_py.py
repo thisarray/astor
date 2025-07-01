@@ -397,21 +397,21 @@ def _properly_indented(s, line_indent):
     return counts and min(counts) >= line_indent
 
 
-mysplit = re.compile(r'(\\|\"\"\"|\"$)').split
-replacements = {'\\': '\\\\', '"""': '""\\"', '"': '\\"'}
+_MYSPLIT = re.compile(r'(\\|\"\"\"|\"$)').split
+_REPLACEMENTS = {'\\': '\\\\', '"""': '""\\"', '"': '\\"'}
 
 
-def _prep_triple_quotes(s, mysplit=mysplit, replacements=replacements):
+def _prep_triple_quotes(s: str) -> str:
     """ Split the string up and force-feed some replacements
         to make sure it will round-trip OK
     """
 
-    s = mysplit(s)
-    s[1::2] = (replacements[x] for x in s[1::2])
+    s = _MYSPLIT(s)
+    s[1::2] = (_REPLACEMENTS[x] for x in s[1::2])
     return ''.join(s)
 
 
-def string_triplequote_repr(s):
+def string_triplequote_repr(s: str) -> str:
     """Return string's python representation in triple quotes.
     """
     return '"""%s"""' % _prep_triple_quotes(s)
