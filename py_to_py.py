@@ -16,6 +16,7 @@ this code came from here (in 2012):
 """
 
 import ast
+import enum
 import inspect
 import math
 import re
@@ -100,14 +101,13 @@ _OP_DATA[0][2] = 1
 for index in range(1, len(_OP_DATA)):
     _OP_DATA[index][2] += _OP_DATA[index-1][2]
 
-_PRECEDENCE = {}
-"""Dictionary mapping string AST class name to integer precedence value."""
+_PRECEDENCE = enum.IntEnum('_PRECEDENCE', [(x, z) for x, y, z in _OP_DATA])
+"""IntEnum mapping string AST class name to integer precedence value."""
 _PRECEDENCE_DATA = {}
 """Dictionary mapping ast.AST subclass to integer precedence value."""
 _SYMBOL_DATA = {}
 """Dictionary mapping ast.AST subclass to string symbol."""
 for x, y, z in _OP_DATA:
-    _PRECEDENCE[x] = z
     key = getattr(ast, x, None)
     if key is None:
         continue
@@ -747,7 +747,7 @@ class SourceGenerator(ExplicitNodeVisitor):
                 want_comma.append(True)
 
         def loop_args(args, defaults):
-            set_precedence(_PRECEDENCE['Comma'], defaults)
+            set_precedence(_PRECEDENCE.Comma, defaults)
             padding = [None] * (len(args) - len(defaults))
             for arg, default in zip(args, padding + defaults):
                 self.write(write_comma, arg)
@@ -780,7 +780,7 @@ class SourceGenerator(ExplicitNodeVisitor):
             self.statement(decorator, '@', decorator)
 
     def comma_list(self, items, trailing=False):
-        set_precedence(_PRECEDENCE['Comma'], *items)
+        set_precedence(_PRECEDENCE.Comma, *items)
         for idx, item in enumerate(items):
             self.write(', ' if idx else '', item)
         self.write(',' if trailing else '')
@@ -807,7 +807,7 @@ class SourceGenerator(ExplicitNodeVisitor):
 
     def visit_AnnAssign(self, node):
         set_precedence(node, node.target, node.annotation)
-        set_precedence(_PRECEDENCE['Comma'], node.value)
+        set_precedence(_PRECEDENCE.Comma, node.value)
         need_parens = isinstance(node.target, ast.Name) and not node.simple
         begin = '(' if need_parens else ''
         end = ')' if need_parens else ''
@@ -1063,7 +1063,7 @@ class SourceGenerator(ExplicitNodeVisitor):
         with self.delimit('{}'):
             for idx, (key, value) in enumerate(zip(node.keys, node.patterns)):
                 if key:
-                    set_precedence(_PRECEDENCE['Comma'], value)
+                    set_precedence(_PRECEDENCE.Comma, value)
                 self.write(', ' if idx else '',
                            key if key else '',
                            ': ' if key else '**', value)
@@ -1126,14 +1126,14 @@ class SourceGenerator(ExplicitNodeVisitor):
         numargs = len(args) + len(keywords)
         numargs += starargs is not None
         numargs += kwargs is not None
-        p = _PRECEDENCE['Comma'] if numargs > 1 else _PRECEDENCE['call_one_arg']
+        p = _PRECEDENCE.Comma if numargs > 1 else _PRECEDENCE.call_one_arg
         set_precedence(p, *args)
         self.visit(node.func)
         write('(')
         for arg in args:
             write(write_comma, arg)
 
-        set_precedence(_PRECEDENCE['Comma'],
+        set_precedence(_PRECEDENCE.Comma,
             *(x.value for x in keywords if x.arg))
         for keyword in keywords:
             # a keyword.arg of None indicates dictionary unpacking
@@ -1173,8 +1173,8 @@ class SourceGenerator(ExplicitNodeVisitor):
         # to use a triple-quoted string.  We determine
         # if we are in an assignment and/or in an expression
         precedence = self.get__pp(node)
-        embedded = ((precedence > _PRECEDENCE['Expr']) +
-                    (precedence >= _PRECEDENCE['Assign']))
+        embedded = ((precedence > _PRECEDENCE.Expr) +
+                    (precedence >= _PRECEDENCE.Assign))
 
         # Flush any pending newlines, because we're about
         # to severely abuse the result list.
@@ -1303,7 +1303,7 @@ class SourceGenerator(ExplicitNodeVisitor):
             # that we deal with here...
             if not new and delimiters.discard:
                 if not isinstance(node.n, complex) and node.n < 0:
-                    pow_lhs = _PRECEDENCE['Pow'] + 1
+                    pow_lhs = _PRECEDENCE.Pow + 1
                     delimiters.discard = delimiters.pp != pow_lhs
                 else:
                     op = self.get__p_op(node)
@@ -1336,7 +1336,7 @@ class SourceGenerator(ExplicitNodeVisitor):
         with self.delimit('{}'):
             for idx, (key, value) in enumerate(zip(node.keys, node.values)):
                 if key:
-                    set_precedence(_PRECEDENCE['Comma'], value)
+                    set_precedence(_PRECEDENCE.Comma, value)
                 self.write(', ' if idx else '',
                            key if key else '',
                            ': ' if key else '**', value)
@@ -1346,8 +1346,8 @@ class SourceGenerator(ExplicitNodeVisitor):
         with self.delimit(node, op) as delimiters:
             ispow = isinstance(op, ast.Pow)
             p = delimiters.p
-            set_precedence((_PRECEDENCE['Pow'] + 1) if ispow else p, left)
-            set_precedence(_PRECEDENCE['PowRHS'] if ispow else (p + 1), right)
+            set_precedence((_PRECEDENCE.Pow + 1) if ispow else p, left)
+            set_precedence(_PRECEDENCE.PowRHS if ispow else (p + 1), right)
             self.write(left, get_op_symbol(op, ' %s '), right)
 
     def visit_BoolOp(self, node):
@@ -1450,9 +1450,9 @@ class SourceGenerator(ExplicitNodeVisitor):
 
     def visit_GeneratorExp(self, node):
         with self.delimit(node) as delimiters:
-            if delimiters.pp == _PRECEDENCE['call_one_arg']:
+            if delimiters.pp == _PRECEDENCE.call_one_arg:
                 delimiters.discard = True
-            set_precedence(_PRECEDENCE['Comma'], node.elt)
+            set_precedence(_PRECEDENCE.Comma, node.elt)
             self.write(node.elt, *node.generators)
 
     def visit_SetComp(self, node):
@@ -1497,7 +1497,7 @@ class SourceGenerator(ExplicitNodeVisitor):
 
     def visit_comprehension(self, node):
         set_precedence(node, node.iter, *node.ifs)
-        set_precedence(_PRECEDENCE['comprehension_target'], node.target)
+        set_precedence(_PRECEDENCE.comprehension_target, node.target)
         stmt = ' async for ' if self.get_is_async(node) else ' for '
         self.write(stmt, node.target, ' in ', node.iter)
         for if_ in node.ifs:
@@ -2625,13 +2625,14 @@ class GetSymbolTestCase(unittest.TestCase):
                     self.assertEqual('', get_op_symbol(ast_class(), '%s'))
 
     def test_precedence_object(self):
-        self.assertEqual(_PRECEDENCE['GeneratorExp'], 1)
-        self.assertEqual(_PRECEDENCE['Assign'], 3)
-        self.assertEqual(_PRECEDENCE['Return'], 11)
-        self.assertEqual(_PRECEDENCE['Slice'], 13)
+        self.assertEqual(_PRECEDENCE.GeneratorExp, 1)
+        self.assertEqual(_PRECEDENCE.Assign, 3)
+        self.assertEqual(_PRECEDENCE.Return, 11)
+        self.assertEqual(_PRECEDENCE.Slice, 13)
 
         for x, y, z in _OP_DATA:
             self.assertEqual(_PRECEDENCE[x], z)
+            self.assertEqual(_PRECEDENCE(z), _PRECEDENCE[x])
             self.assertLess(z, _MAX_PRECEDENCE)
 
 
