@@ -1554,6 +1554,14 @@ class Comparisons(object):
         srctxt = canonical(srctxt)
         self.assertEqual(self.to_source(ast.parse(srctxt)).rstrip(), srctxt)
 
+        # Test a comment is ignored
+        self.assertEqual(
+            self.to_source(ast.parse('# Comment\n' + srctxt)).rstrip(),
+            srctxt)
+        self.assertEqual(
+            self.to_source(ast.parse(srctxt + ' # Comment\n')).rstrip(),
+            srctxt)
+
     def assertSrcDoesNotRoundtrip(self, srctxt):
         srctxt = canonical(srctxt)
         self.assertNotEqual(self.to_source(ast.parse(srctxt)).rstrip(),
