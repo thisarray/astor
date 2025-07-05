@@ -2673,6 +2673,92 @@ class SourceReprTestCase(unittest.TestCase):
         source = ['foobar', 'fo\u00f6b\u00e4r', '\n']
         self.assertEqual(split_lines(source), source)
 
+    def test_wrap_line_unicode_support(self):
+        source = ['foobar', 'fo\u00f6b\u00e4r', '\n']
+        result = []
+        wrap_line(source, result=result)
+        self.assertEqual(result, [''] + list(source))
+
+    def test_split_lines(self):
+        self.assertEqual(split_lines([]), [])
+        self.assertEqual(split_lines(''), [])
+        self.assertEqual(split_lines(['']), [])
+        self.assertEqual(split_lines('\n'), ['\n'])
+        self.assertEqual(split_lines(['\n']), ['\n'])
+        self.assertEqual(split_lines('Hello world!'), [])
+        self.assertEqual(split_lines(['Hello world!']), [])
+        self.assertEqual(split_lines('Hello world!\n'),
+                         list('Hello world!\n'))
+        self.assertEqual(split_lines(['Hello world!\n']), [])
+        self.assertEqual(split_lines(['Hello world!', '\n']),
+                         ['Hello world!', '\n'])
+        self.assertEqual(split_lines(['Hello', '  world!', '\n']),
+                         ['Hello', '  world!', '\n'])
+        self.assertEqual(split_lines(['Hello', '  world!\n', '\n']),
+                         ['Hello', '  world!\n', '\n'])
+        self.assertEqual(split_lines(['Hello', '  world!\n']), [])
+        self.assertEqual(split_lines([
+            'a_really_long_line_will_probably_break_things = (',
+            "    f'a{b!s:c{d}e}fghijka{b!s:c{d}e}a{b!s:c{d}e}a{b!s:c{d}e}')"
+            ]), [])
+        self.assertEqual(split_lines([
+            'a_really_long_line_will_probably_break_things = (',
+            "    f'a{b!s:c{d}e}fghijka{b!s:c{d}e}a{b!s:c{d}e}a{b!s:c{d}e}')",
+            '\n']), [
+                '',
+                'a_really_long_line_will_probably_break_things = (',
+                "    f'a{b!s:c{d}e}fghijka{b!s:c{d}e}a{b!s:c{d}e}a{b!s:c{d}e}')",
+                '\n'])
+        self.assertEqual(split_lines([
+            "a_really_long_line_will_probably_break_things = f'a{b!s:c{d}e}fghijka{b!s:c{d}e}a{b!s:c{d}e}a{b!s:c{d}e}'",
+            '\n']), [
+                '',
+                "a_really_long_line_will_probably_break_things = f'a{b!s:c{d}e}fghijka{b!s:c{d}e}a{b!s:c{d}e}a{b!s:c{d}e}'",
+                '\n'])
+
+        for i in range(100):
+            self.assertEqual(split_lines('Hello world!', i), [])
+            self.assertEqual(split_lines(['Hello world!'], i), [])
+            self.assertEqual(split_lines(['Hello world!\n'], i), [])
+            if i < 12:
+                self.assertEqual(split_lines('Hello world!\n', i),
+                                 [''] + list('Hello world!\n'))
+                self.assertEqual(split_lines(['Hello world!', '\n'], i),
+                                 ['', 'Hello world!', '\n'])
+            else:
+                self.assertEqual(split_lines('Hello world!\n', i),
+                                 list('Hello world!\n'))
+                self.assertEqual(split_lines(['Hello world!', '\n'], i),
+                                 ['Hello world!', '\n'])
+            if i <= 12:
+                self.assertEqual(split_lines(['Hello', '  world!', '\n'], i),
+                                 ['', 'Hello', '  world!', '\n'])
+            else:
+                self.assertEqual(split_lines(['Hello', '  world!', '\n'], i),
+                                 ['Hello', '  world!', '\n'])
+            self.assertEqual(split_lines(['Hello', '  world!\n', '\n'], i),
+                             ['Hello', '  world!\n', '\n'])
+            self.assertEqual(split_lines(['Hello', '  world!\n'], i), [])
+            self.assertEqual(split_lines([
+                'a_really_long_line_will_probably_break_things = (',
+                "    f'a{b!s:c{d}e}fghijka{b!s:c{d}e}a{b!s:c{d}e}a{b!s:c{d}e}')"
+                ], i), [])
+            self.assertEqual(split_lines([
+                'a_really_long_line_will_probably_break_things = (',
+                "    f'a{b!s:c{d}e}fghijka{b!s:c{d}e}a{b!s:c{d}e}a{b!s:c{d}e}')",
+                '\n'], i), [
+                    '',
+                    'a_really_long_line_will_probably_break_things = (',
+                    "    f'a{b!s:c{d}e}fghijka{b!s:c{d}e}a{b!s:c{d}e}a{b!s:c{d}e}')",
+                    '\n'])
+            self.assertEqual(split_lines([
+                "a_really_long_line_will_probably_break_things = f'a{b!s:c{d}e}fghijka{b!s:c{d}e}a{b!s:c{d}e}a{b!s:c{d}e}'",
+                '\n'], i), [
+                    '',
+                    "a_really_long_line_will_probably_break_things = f'a{b!s:c{d}e}fghijka{b!s:c{d}e}a{b!s:c{d}e}a{b!s:c{d}e}'",
+                    '\n'])
+
+
 
 if __name__ == '__main__':
     import argparse
