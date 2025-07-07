@@ -2491,6 +2491,15 @@ class CodegenTestCase(unittest.TestCase, Comparisons):
         """
         self.assertAstRoundtripsGtVer(source, (3, 8))
 
+    def test_docstring_global(self):
+        source = '''
+        SPAM = 42
+        """
+        docstring
+        """
+        '''
+        self.assertSrcRoundtrips(source)
+
     def test_docstring_function(self):
         source = '''
         def f(arg):
@@ -2504,6 +2513,17 @@ class CodegenTestCase(unittest.TestCase, Comparisons):
     def test_docstring_class(self):
         source = '''
         class Class:
+            """
+            docstring
+            """
+            pass
+        '''
+        self.assertSrcRoundtrips(source)
+
+    def test_docstring_class_variable(self):
+        source = '''
+        class Class:
+            SPAM = 42
             """
             docstring
             """
@@ -2533,6 +2553,34 @@ class CodegenTestCase(unittest.TestCase, Comparisons):
         class Class:
 
             def f(arg):
+                pass
+        '''
+        self.assertSrcRoundtrips(source)
+
+    def test_docstring_multiple(self):
+        source = '''\
+        """
+        docstring1
+        """
+        SPAM = 42
+        """
+        docstring
+        """
+
+
+        class Class:
+            """
+            docstring
+            """
+            SPAM = 42
+            """
+            docstring
+            """
+
+            def f(arg):
+                """
+                docstring
+                """
                 pass
         '''
         self.assertSrcRoundtrips(source)
