@@ -1552,15 +1552,13 @@ class Comparisons(object):
            which may not always be appropriate.
         """
         srctxt = canonical(srctxt)
-        self.assertEqual(self.to_source(ast.parse(srctxt)).rstrip(), srctxt)
+        self.assertAstEqualsSource(ast.parse(srctxt), srctxt)
 
         # Test a comment is ignored
-        self.assertEqual(
-            self.to_source(ast.parse('# Comment\n' + srctxt)).rstrip(),
-            srctxt)
-        self.assertEqual(
-            self.to_source(ast.parse(srctxt + ' # Comment\n')).rstrip(),
-            srctxt)
+        self.assertAstEqualsSource(
+            ast.parse('# Comment\n' + srctxt), srctxt)
+        self.assertAstEqualsSource(
+            ast.parse(srctxt + ' # Comment\n'), srctxt)
 
     def assertSrcDoesNotRoundtrip(self, srctxt):
         srctxt = canonical(srctxt)
@@ -1682,8 +1680,8 @@ class CodegenTestCase(unittest.TestCase, Comparisons):
         root_node = ast.parse(source)
         arguments_node = [n for n in ast.walk(root_node)
                           if isinstance(n, ast.arguments)][0]
-        self.assertEqual(self.to_source(arguments_node).rstrip(),
-                         "a1, a2, b1=j, b2='123', b3={}, b4=[]")
+        self.assertAstEqualsSource(arguments_node,
+                                   "a1, a2, b1=j, b2='123', b3={}, b4=[]")
         source = """
             def call(*popenargs, timeout=None, **kwargs):
                 pass"""
