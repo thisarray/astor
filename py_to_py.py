@@ -1555,10 +1555,10 @@ class Comparisons(object):
         self.assertAstEqualsSource(ast.parse(srctxt), srctxt)
 
         # Test a comment is ignored
+        self.assertAstEqualsSource(ast.parse('# Comment\n' + srctxt), srctxt)
+        self.assertAstEqualsSource(ast.parse(srctxt + ' # Comment\n'), srctxt)
         self.assertAstEqualsSource(
-            ast.parse('# Comment\n' + srctxt), srctxt)
-        self.assertAstEqualsSource(
-            ast.parse(srctxt + ' # Comment\n'), srctxt)
+            ast.parse('# Comment\n' + srctxt + ' # Comment\n'), srctxt)
 
     def assertSrcDoesNotRoundtrip(self, srctxt):
         srctxt = canonical(srctxt)
