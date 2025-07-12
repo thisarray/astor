@@ -467,7 +467,6 @@ def pretty_string(s, embedded, current_line, uni_lit=False,
 
 
 def to_source(node, indent_with=' ' * 4, add_line_information=False,
-              pretty_string=pretty_string, pretty_source=pretty_source,
               source_generator_class=None):
     """This function can convert a node tree back into python sourcecode.
     This is useful for debugging purposes, especially if you're dealing with
@@ -496,8 +495,7 @@ def to_source(node, indent_with=' ' * 4, add_line_information=False,
         raise TypeError('source_generator_class should be a class')
     elif not issubclass(source_generator_class, SourceGenerator):
         raise TypeError('source_generator_class should be a subclass of SourceGenerator')
-    generator = source_generator_class(
-        indent_with, add_line_information, pretty_string)
+    generator = source_generator_class(indent_with, add_line_information)
     generator.visit(node)
     generator.result.append('\n')
     if frozenset(generator.result[0]) == frozenset('\n'):
@@ -651,10 +649,7 @@ class SourceGenerator(ExplicitNodeVisitor):
 
     using_unicode_literals = False
 
-    def __init__(self, indent_with, add_line_information=False,
-                 pretty_string=pretty_string,
-                 # constants
-                 len=len, isinstance=isinstance, callable=callable):
+    def __init__(self, indent_with, add_line_information=False):
         self.result = []
         self.indent_with = indent_with
         self.add_line_information = add_line_information
@@ -2835,7 +2830,7 @@ if __name__ == '__main__':
         if args.dump:
             print(ast.dump(node_tree))
         else:
-            generator = SourceGenerator(' ' * 4, False, pretty_string)
+            generator = SourceGenerator(' ' * 4, False)
             generator.visit(node_tree)
             generator.result.append('\n')
             if frozenset(generator.result[0]) == frozenset('\n'):
