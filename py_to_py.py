@@ -2830,12 +2830,7 @@ if __name__ == '__main__':
         if args.dump:
             print(ast.dump(node_tree))
         else:
-            generator = SourceGenerator(' ' * 4, False)
-            generator.visit(node_tree)
-            generator.result.append('\n')
-            if frozenset(generator.result[0]) == frozenset('\n'):
-                generator.result[0] = ''
-            print(pretty_source(generator.result))
+            print(to_source(node_tree, ' ' * 4, False, SourceGenerator))
     else:
         tests = [
             unittest.defaultTestLoader.loadTestsFromTestCase(CodegenTestCase),
