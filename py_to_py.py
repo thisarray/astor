@@ -2807,6 +2807,11 @@ class SourceReprTestCase(unittest.TestCase):
                     "a_really_long_line_will_probably_break_things = f'a{b!s:c{d}e}fghijka{b!s:c{d}e}a{b!s:c{d}e}a{b!s:c{d}e}'",
                     '\n'])
 
+    def test_total_length(self):
+        self.assertEqual(0, total_length(['']))
+        self.assertEqual(6, total_length(['foobar']))
+        self.assertEqual(7, total_length(['foobar', '\n']))
+        self.assertEqual(13, total_length(['foobar', 'fo\u00f6b\u00e4r', '\n']))
 
 
 if __name__ == '__main__':
