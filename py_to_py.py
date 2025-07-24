@@ -658,33 +658,23 @@ class SourceGenerator(ExplicitNodeVisitor):
         self.colinfo = 0, 0  # index in result of string containing linefeed, and
                              # position of last linefeed in that string
         self.pretty_string = pretty_string
-        AST = ast.AST
-
-        visit = self.visit
-        result = self.result
-        append = result.append
 
         self.discard_numeric_delim_for_const = False
 
-        def write(*params):
-            """ self.write is a closure for performance (to reduce the number
-                of attribute lookups).
-            """
-            for item in params:
-                if isinstance(item, AST):
-                    visit(item)
-                elif callable(item):
-                    item()
-                else:
-                    if self.new_lines:
-                        append('\n' * self.new_lines)
-                        self.colinfo = len(result), 0
-                        append(self.indent_with * self.indentation)
-                        self.new_lines = 0
-                    if item:
-                        append(item)
-
-        self.write = write
+    def write(self, *params):
+        for item in params:
+            if isinstance(item, ast.AST):
+                self.visit(item)
+            elif callable(item):
+                item()
+            else:
+                if self.new_lines > 0:
+                    self.result.append('\n' * self.new_lines)
+                    self.colinfo = len(self.result), 0
+                    self.result.append(self.indent_with * self.indentation)
+                    self.new_lines = 0
+                if item:
+                    self.result.append(item)
 
     def __getattr__(self, name, defaults=dict(keywords=(),
                     _pp=_MAX_PRECEDENCE).get):
