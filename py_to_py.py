@@ -628,14 +628,15 @@ class ExplicitNodeVisitor(ast.NodeVisitor):
 
     """
 
-    def abort_visit(node):  # XXX: self?
-        msg = 'No defined handler for node of type %s'
-        raise AttributeError(msg % node.__class__.__name__)
+    @staticmethod
+    def abort_visit(node):
+        raise AttributeError('No defined handler for node of type ' +
+                             node.__class__.__name__)
 
-    def visit(self, node, abort=abort_visit):
+    def visit(self, node):
         """Visit a node."""
         method = 'visit_' + node.__class__.__name__
-        visitor = getattr(self, method, abort)
+        visitor = getattr(self, method, self.abort_visit)
         return visitor(node)
 
 class SourceGenerator(ExplicitNodeVisitor):
