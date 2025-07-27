@@ -1563,6 +1563,14 @@ class Comparisons(object):
 
 class CodegenTestCase(unittest.TestCase, Comparisons):
 
+    def test_ExplicitNodeVisitor(self):
+        visitor = ExplicitNodeVisitor()
+        # visit_Constant() is inherited from ast.NodeVisitor
+        visitor.visit(ast.Constant(value=None))
+        self.assertRaises(AttributeError, visitor.visit,
+                          ast.Assign(targets=[ast.Name(id='spam')],
+                                     value=ast.Constant(value=None)))
+
     def test_imports(self):
         source = "import ast"
         self.assertSrcRoundtrips(source)
