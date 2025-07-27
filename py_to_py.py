@@ -1563,6 +1563,8 @@ class Comparisons(object):
 
 class CodegenTestCase(unittest.TestCase, Comparisons):
 
+    @unittest.skipUnless(sys.version_info >= (3, 6),
+                         "ast.Constant introduced in Python 3.6")
     def test_ExplicitNodeVisitor(self):
         visitor = ExplicitNodeVisitor()
         # visit_Constant() is inherited from ast.NodeVisitor
