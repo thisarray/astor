@@ -702,6 +702,7 @@ class SourceGenerator(ExplicitNodeVisitor):
             self.write(*stuff)
             # Inform the caller that we wrote
             return True
+        return False
 
     def newline(self, node=None, extra=0):
         self.new_lines = max(self.new_lines, 1 + extra)
@@ -718,10 +719,6 @@ class SourceGenerator(ExplicitNodeVisitor):
         if elsewhat:
             self.write(self.newline, 'else:')
             self.body(elsewhat)
-
-    def body_or_else(self, node):
-        self.body(node.body)
-        self.else_body(node.orelse)
 
     def visit_arguments(self, node):
         want_comma = []
@@ -901,7 +898,8 @@ class SourceGenerator(ExplicitNodeVisitor):
         prefix = 'async ' if is_async else ''
         self.statement(node, '%sfor ' % prefix,
                        node.target, ' in ', node.iter, ':')
-        self.body_or_else(node)
+        self.body(node.body)
+        self.else_body(node.orelse)
 
     # introduced in Python 3.5
     def visit_AsyncFor(self, node):
@@ -910,7 +908,8 @@ class SourceGenerator(ExplicitNodeVisitor):
     def visit_While(self, node):
         set_precedence(node, node.test)
         self.statement(node, 'while ', node.test, ':')
-        self.body_or_else(node)
+        self.body(node.body)
+        self.else_body(node.orelse)
 
     def visit_With(self, node, is_async=False):
         prefix = 'async ' if is_async else ''
