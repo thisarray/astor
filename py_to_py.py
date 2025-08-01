@@ -650,7 +650,7 @@ class SourceGenerator(ExplicitNodeVisitor):
 
     using_unicode_literals = False
 
-    def __init__(self, indent_with, add_line_information=False):
+    def __init__(self, indent_with=' ' * 4, add_line_information=False):
         self.result = []
         self.indent_with = indent_with
         self.add_line_information = add_line_information
@@ -2703,7 +2703,7 @@ class PublicAPITestCase(unittest.TestCase):
         with self.assertRaises(TypeError) as cm:
             to_source(
                 node,
-                source_generator_class=SourceGenerator(indent_with=' ' * 4),
+                source_generator_class=SourceGenerator(),
             )
         self.assertEqual(
             str(cm.exception),
