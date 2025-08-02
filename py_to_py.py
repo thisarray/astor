@@ -1572,6 +1572,213 @@ class CodegenTestCase(unittest.TestCase, Comparisons):
                           ast.Assign(targets=[ast.Name(id='spam')],
                                      value=ast.Constant(value=None)))
 
+    @unittest.skipUnless(sys.version_info >= (3, 6),
+                         "ast.Constant introduced in Python 3.6")
+    def test_Delimit(self):
+        node = ast.Constant(value=None)
+        visitor = SourceGenerator()
+        with Delimit(visitor, node):
+            pass
+        self.assertEqual(visitor.result, ['(', ')'])
+        with Delimit(visitor, node):
+            visitor.write('spam')
+        self.assertEqual(visitor.result, ['(', ')', '(', 'spam', ')'])
+        visitor = SourceGenerator()
+        with Delimit(visitor, node):
+            visitor.write('spam')
+            visitor.write('foobar')
+        self.assertEqual(visitor.result, ['(', 'spam', 'foobar', ')'])
+
+        for delimiters in ['()', '[]', '{}', '<>']:
+            expected = list(delimiters)
+            visitor = SourceGenerator()
+            with Delimit(visitor, node, delimiters):
+                pass
+            self.assertEqual(visitor.result, expected)
+            visitor = SourceGenerator()
+            with Delimit(visitor, delimiters, node):
+                pass
+            self.assertEqual(visitor.result, expected)
+
+            expected.insert(1, 'spam')
+            visitor = SourceGenerator()
+            with Delimit(visitor, node, delimiters):
+                visitor.write('spam')
+            self.assertEqual(visitor.result, expected)
+            visitor = SourceGenerator()
+            with Delimit(visitor, delimiters, node):
+                visitor.write('spam')
+            self.assertEqual(visitor.result, expected)
+
+            expected.insert(2, 'foobar')
+            visitor = SourceGenerator()
+            with Delimit(visitor, node, delimiters):
+                visitor.write('spam')
+                visitor.write('foobar')
+            self.assertEqual(visitor.result, expected)
+            visitor = SourceGenerator()
+            with Delimit(visitor, delimiters, node):
+                visitor.write('spam')
+                visitor.write('foobar')
+            self.assertEqual(visitor.result, expected)
+
+    @unittest.skipUnless(sys.version_info >= (3, 6),
+                         "ast.Constant introduced in Python 3.6")
+    def test_Delimit_discard(self):
+        node = ast.Constant(value=None)
+        visitor = SourceGenerator()
+        with Delimit(visitor, node) as d:
+            d.discard = True
+        self.assertEqual(visitor.result, [''])
+        visitor = SourceGenerator()
+        with Delimit(visitor, node) as d:
+            d.discard = True
+            visitor.write('spam')
+        self.assertEqual(visitor.result, ['', 'spam'])
+        with Delimit(visitor, node) as d:
+            d.discard = True
+            visitor.write('spam')
+            visitor.write('foobar')
+        self.assertEqual(visitor.result, ['', 'spam', '', 'spam', 'foobar'])
+
+        for delimiters in ['()', '[]', '{}', '<>']:
+            expected = ['']
+            visitor = SourceGenerator()
+            with Delimit(visitor, node, delimiters) as d:
+                d.discard = True
+            self.assertEqual(visitor.result, expected)
+            visitor = SourceGenerator()
+            with Delimit(visitor, delimiters, node) as d:
+                d.discard = True
+            self.assertEqual(visitor.result, expected)
+
+            expected.append('spam')
+            visitor = SourceGenerator()
+            with Delimit(visitor, node, delimiters) as d:
+                d.discard = True
+                visitor.write('spam')
+            self.assertEqual(visitor.result, expected)
+            visitor = SourceGenerator()
+            with Delimit(visitor, delimiters, node) as d:
+                d.discard = True
+                visitor.write('spam')
+            self.assertEqual(visitor.result, expected)
+
+            expected.append('foobar')
+            visitor = SourceGenerator()
+            with Delimit(visitor, node, delimiters) as d:
+                d.discard = True
+                visitor.write('spam')
+                visitor.write('foobar')
+            self.assertEqual(visitor.result, expected)
+            visitor = SourceGenerator()
+            with Delimit(visitor, delimiters, node) as d:
+                d.discard = True
+                visitor.write('spam')
+                visitor.write('foobar')
+            self.assertEqual(visitor.result, expected)
+
+    @unittest.skipUnless(sys.version_info >= (3, 6),
+                         "ast.Constant introduced in Python 3.6")
+    def test_Delimit_pp(self):
+        node = ast.Constant(value=None)
+        node._pp = 0
+        visitor = SourceGenerator()
+        with Delimit(visitor, node):
+            pass
+        self.assertEqual(visitor.result, [''])
+        visitor = SourceGenerator()
+        with Delimit(visitor, node):
+            visitor.write('spam')
+        self.assertEqual(visitor.result, ['', 'spam'])
+        visitor = SourceGenerator()
+        with Delimit(visitor, node):
+            visitor.write('spam')
+            visitor.write('foobar')
+        self.assertEqual(visitor.result, ['', 'spam', 'foobar'])
+
+        for delimiters in ['()', '[]', '{}', '<>']:
+            expected = ['']
+            visitor = SourceGenerator()
+            with Delimit(visitor, node, delimiters):
+                pass
+            self.assertEqual(visitor.result, expected)
+            visitor = SourceGenerator()
+            with Delimit(visitor, delimiters, node):
+                pass
+            self.assertEqual(visitor.result, expected)
+
+            expected.append('spam')
+            visitor = SourceGenerator()
+            with Delimit(visitor, node, delimiters):
+                visitor.write('spam')
+            self.assertEqual(visitor.result, expected)
+            visitor = SourceGenerator()
+            with Delimit(visitor, delimiters, node):
+                visitor.write('spam')
+            self.assertEqual(visitor.result, expected)
+
+            expected.append('foobar')
+            visitor = SourceGenerator()
+            with Delimit(visitor, node, delimiters):
+                visitor.write('spam')
+                visitor.write('foobar')
+            self.assertEqual(visitor.result, expected)
+            visitor = SourceGenerator()
+            with Delimit(visitor, delimiters, node):
+                visitor.write('spam')
+                visitor.write('foobar')
+            self.assertEqual(visitor.result, expected)
+
+
+        node._pp = _MAX_PRECEDENCE
+        visitor = SourceGenerator()
+        with Delimit(visitor, node):
+            pass
+        self.assertEqual(visitor.result, ['(', ')'])
+        visitor = SourceGenerator()
+        with Delimit(visitor, node):
+            visitor.write('spam')
+        self.assertEqual(visitor.result, ['(', 'spam', ')'])
+        visitor = SourceGenerator()
+        with Delimit(visitor, node):
+            visitor.write('spam')
+            visitor.write('foobar')
+        self.assertEqual(visitor.result, ['(', 'spam', 'foobar', ')'])
+
+        for delimiters in ['()', '[]', '{}', '<>']:
+            expected = list(delimiters)
+            visitor = SourceGenerator()
+            with Delimit(visitor, node, delimiters):
+                pass
+            self.assertEqual(visitor.result, expected)
+            visitor = SourceGenerator()
+            with Delimit(visitor, delimiters, node):
+                pass
+            self.assertEqual(visitor.result, expected)
+
+            expected.insert(1, 'spam')
+            visitor = SourceGenerator()
+            with Delimit(visitor, node, delimiters):
+                visitor.write('spam')
+            self.assertEqual(visitor.result, expected)
+            visitor = SourceGenerator()
+            with Delimit(visitor, delimiters, node):
+                visitor.write('spam')
+            self.assertEqual(visitor.result, expected)
+
+            expected.insert(2, 'foobar')
+            visitor = SourceGenerator()
+            with Delimit(visitor, node, delimiters):
+                visitor.write('spam')
+                visitor.write('foobar')
+            self.assertEqual(visitor.result, expected)
+            visitor = SourceGenerator()
+            with Delimit(visitor, delimiters, node):
+                visitor.write('spam')
+                visitor.write('foobar')
+            self.assertEqual(visitor.result, expected)
+
     def test_imports(self):
         source = "import ast"
         self.assertSrcRoundtrips(source)
