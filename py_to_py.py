@@ -1628,6 +1628,10 @@ class CodegenTestCase(unittest.TestCase, Comparisons):
         node = ast.Constant(value=None)
         visitor = SourceGenerator()
         with Delimit(visitor, node) as d:
+            self.assertEqual(d.result, visitor.result)
+            self.assertEqual(d.p, get_op_precedence(node))
+            self.assertEqual(d.pp, visitor.get__pp(node))
+            self.assertFalse(d.discard)
             d.discard = True
         self.assertEqual(visitor.result, [''])
         visitor = SourceGenerator()
@@ -1684,8 +1688,11 @@ class CodegenTestCase(unittest.TestCase, Comparisons):
         node = ast.Constant(value=None)
         node._pp = 0
         visitor = SourceGenerator()
-        with Delimit(visitor, node):
-            pass
+        with Delimit(visitor, node) as d:
+            self.assertEqual(d.result, visitor.result)
+            self.assertEqual(d.p, get_op_precedence(node))
+            self.assertEqual(d.pp, 0)
+            self.assertTrue(d.discard)
         self.assertEqual(visitor.result, [''])
         visitor = SourceGenerator()
         with Delimit(visitor, node):
@@ -1733,8 +1740,11 @@ class CodegenTestCase(unittest.TestCase, Comparisons):
 
         node._pp = _MAX_PRECEDENCE
         visitor = SourceGenerator()
-        with Delimit(visitor, node):
-            pass
+        with Delimit(visitor, node) as d:
+            self.assertEqual(d.result, visitor.result)
+            self.assertEqual(d.p, get_op_precedence(node))
+            self.assertEqual(d.pp, _MAX_PRECEDENCE)
+            self.assertFalse(d.discard)
         self.assertEqual(visitor.result, ['(', ')'])
         visitor = SourceGenerator()
         with Delimit(visitor, node):
