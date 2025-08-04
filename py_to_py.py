@@ -523,27 +523,34 @@ class Delimit(object):
        may set discard=True to get rid of them.
     """
 
-    discard = False
-
-    def __init__(self, tree, *args):
+    def __init__(self, *args):
         """ use write instead of using result directly
             for initial data, because it may flush
             preceding data into result.
         """
+        self.discard = False
+        tree = None
         delimiters = '()'
         node = None
         op = None
         for arg in args:
-            if isinstance(arg, ast.AST):
+            if isinstance(arg, SourceGenerator):
+                tree = arg
+            elif isinstance(arg, ast.AST):
                 if node is None:
                     node = arg
                 else:
                     op = arg
-            else:
+            elif isinstance(arg, str) and (len(arg) >= 2):
                 delimiters = arg
+
+        if tree is None:
+            raise ValueError('Missing SourceGenerator instance.')
+
+
         tree.write(delimiters[0])
-        result = self.result = tree.result
-        self.index = len(result)
+        self.result = tree.result
+        self.start = len(self.result) - 1
         self.closing = delimiters[1]
         if node is not None:
             self.p = p = get_op_precedence(op or node)
@@ -554,12 +561,11 @@ class Delimit(object):
         return self
 
     def __exit__(self, *exc_info):
-        result = self.result
-        start = self.index - 1
         if self.discard:
-            result[start] = ''
+            # Can't pop() because the index change would throw off colinfo
+            self.result[self.start] = ''
         else:
-            result.append(self.closing)
+            self.result.append(self.closing)
 
 
 def node_to_list(node, default_name='', unknown=None):
