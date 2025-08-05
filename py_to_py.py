@@ -1595,8 +1595,12 @@ class CodegenTestCase(unittest.TestCase, Comparisons):
             visitor.write('foobar')
         self.assertEqual(visitor.result, ['(', 'spam', 'foobar', ')'])
 
-        for delimiters in ['()', '[]', '{}', '<>']:
-            expected = list(delimiters)
+        for delimiters in ['', '~', 'spam', 'foobar', '()', '[]', '{}', '<>']:
+            if len(delimiters) < 2:
+                expected = list('()')
+            else:
+                expected = list(delimiters[:2])
+
             visitor = SourceGenerator()
             with Delimit(visitor, node, delimiters):
                 pass
@@ -1651,7 +1655,7 @@ class CodegenTestCase(unittest.TestCase, Comparisons):
             visitor.write('foobar')
         self.assertEqual(visitor.result, ['', 'spam', '', 'spam', 'foobar'])
 
-        for delimiters in ['()', '[]', '{}', '<>']:
+        for delimiters in ['', '~', 'spam', 'foobar', '()', '[]', '{}', '<>']:
             expected = ['']
             visitor = SourceGenerator()
             with Delimit(visitor, node, delimiters) as d:
@@ -1710,7 +1714,7 @@ class CodegenTestCase(unittest.TestCase, Comparisons):
             visitor.write('foobar')
         self.assertEqual(visitor.result, ['', 'spam', 'foobar'])
 
-        for delimiters in ['()', '[]', '{}', '<>']:
+        for delimiters in ['', '~', 'spam', 'foobar', '()', '[]', '{}', '<>']:
             expected = ['']
             visitor = SourceGenerator()
             with Delimit(visitor, node, delimiters):
@@ -1762,8 +1766,12 @@ class CodegenTestCase(unittest.TestCase, Comparisons):
             visitor.write('foobar')
         self.assertEqual(visitor.result, ['(', 'spam', 'foobar', ')'])
 
-        for delimiters in ['()', '[]', '{}', '<>']:
-            expected = list(delimiters)
+        for delimiters in ['', '~', 'spam', 'foobar', '()', '[]', '{}', '<>']:
+            if len(delimiters) < 2:
+                expected = list('()')
+            else:
+                expected = list(delimiters[:2])
+
             visitor = SourceGenerator()
             with Delimit(visitor, node, delimiters):
                 pass
