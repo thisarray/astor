@@ -16,6 +16,7 @@ this code came from here (in 2012):
 """
 
 import ast
+import collections
 import enum
 import inspect
 import math
@@ -1545,6 +1546,18 @@ class JavaScriptGenerator(SourceGenerator):
         self.variable_counter = collections.Counter()
         """Count the number of times each variable is assigned."""
 
+    def visit(self, node):
+        """Visit a node."""
+        if self.first_visit:
+            # Count variable assignments on the initial visit
+            for n in ast.walk(node):
+                if isinstance(n, ast.Assign):
+                    for t in n.targets:
+                        if isinstance(t, ast.Name):
+                            self.variable_counter.update([t.id])
+            self.first_visit = False
+
+        super().visit(node)
 
 def canonical(srctxt):
     return textwrap.dedent(srctxt).strip()
