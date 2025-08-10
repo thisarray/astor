@@ -1559,6 +1559,19 @@ class JavaScriptGenerator(SourceGenerator):
 
         super().visit(node)
 
+    # Statements
+
+    def visit_ImportFrom(self, node):
+        self.visit_Import(node, ImportFrom=True)
+
+    def visit_Import(self, node, ImportFrom=False):
+        self.statement(node, 'import ')
+        with self.delimit():
+            self.comma_list(node.names)
+        if ImportFrom:
+            self.write(' from "', node.level * '.', node.module or '', '"')
+        self.write(JavaScriptGenerator.SEMICOLON)
+
 def canonical(srctxt):
     return textwrap.dedent(srctxt).strip()
 
