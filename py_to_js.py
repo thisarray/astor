@@ -1499,6 +1499,7 @@ class JavaScriptGenerator(SourceGenerator):
     """This visitor outputs JavaScript from a well formed syntax tree."""
 
     BUILTIN_REPLACEMENT_MAP = {
+        '__init__': 'constructor',
         'abs': 'Math.abs',
         'max': 'Math.max',
         'min': 'Math.min',
@@ -1522,6 +1523,7 @@ class JavaScriptGenerator(SourceGenerator):
             if isinstance(n, ast.Assign):
                 for t in n.targets:
                     if (isinstance(t, ast.Name) and
+                        isinstance(t.ctx, ast.Store) and
                         (variable_counter.get(t.id) > 1)):
                         result.append(t.id)
         return sorted(frozenset(result))
@@ -1540,6 +1542,9 @@ class JavaScriptGenerator(SourceGenerator):
         self.in_class = False
         """Boolean flag indicating we are inside a class definition."""
 
+        self.in_function = False
+        """Boolean flag indicating we are inside a function definition."""
+
         self.first_visit = True
         """Boolean flag indicating if this is the initial visit."""
 
@@ -1553,7 +1558,8 @@ class JavaScriptGenerator(SourceGenerator):
             for n in ast.walk(node):
                 if isinstance(n, ast.Assign):
                     for t in n.targets:
-                        if isinstance(t, ast.Name):
+                        if (isinstance(t, ast.Name) and
+                            isinstance(t.ctx, ast.Store)):
                             self.variable_counter.update([t.id])
             self.first_visit = False
 
