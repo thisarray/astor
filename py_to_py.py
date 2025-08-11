@@ -118,12 +118,6 @@ for x, y, z in _OP_DATA:
 _MAX_PRECEDENCE = max(z for x, y, z in _OP_DATA) + 2
 
 
-def get_op_symbol(obj: ast.AST, fmt: str = '%s') -> str:
-    """Given an AST node object, returns a string containing the symbol.
-    """
-    return fmt % _SYMBOL_DATA.get(type(obj), '')
-
-
 def get_op_precedence(obj: ast.AST) -> int:
     """Given an AST node object, returns the precedence.
     """
@@ -654,6 +648,12 @@ class SourceGenerator(ExplicitNodeVisitor):
 
     """
 
+    @staticmethod
+    def get_op_symbol(obj: ast.AST, fmt: str = '%s') -> str:
+        """Given an AST node object, returns a string containing the symbol.
+        """
+        return fmt % _SYMBOL_DATA.get(type(obj), '')
+
     using_unicode_literals = False
 
     def __init__(self, indent_with=' ' * 4, add_line_information=False):
@@ -791,7 +791,7 @@ class SourceGenerator(ExplicitNodeVisitor):
 
     def visit_AugAssign(self, node):
         set_precedence(node, node.value, node.target)
-        self.statement(node, node.target, get_op_symbol(node.op, ' %s= '),
+        self.statement(node, node.target, self.get_op_symbol(node.op, ' %s= '),
                        node.value)
 
     def visit_AnnAssign(self, node):
@@ -1339,11 +1339,11 @@ class SourceGenerator(ExplicitNodeVisitor):
             p = delimiters.p
             set_precedence((_PRECEDENCE.Pow + 1) if ispow else p, left)
             set_precedence(_PRECEDENCE.PowRHS if ispow else (p + 1), right)
-            self.write(left, get_op_symbol(op, ' %s '), right)
+            self.write(left, self.get_op_symbol(op, ' %s '), right)
 
     def visit_BoolOp(self, node):
         with self.delimit(node, node.op) as delimiters:
-            op = get_op_symbol(node.op, ' %s ')
+            op = self.get_op_symbol(node.op, ' %s ')
             set_precedence(delimiters.p + 1, *node.values)
             for idx, value in enumerate(node.values):
                 self.write(idx and op or '', value)
@@ -1355,7 +1355,7 @@ class SourceGenerator(ExplicitNodeVisitor):
             set_precedence(delimiters.p + 1, node.left, *node.comparators)
             self.visit(node.left)
             for op, right in zip(node.ops, node.comparators):
-                self.write(get_op_symbol(op, ' %s '), right)
+                self.write(self.get_op_symbol(op, ' %s '), right)
 
     # assignment expressions; new for Python 3.8
     def visit_NamedExpr(self, node):
@@ -1381,7 +1381,7 @@ class SourceGenerator(ExplicitNodeVisitor):
             # bit of ugliness means it is useful to know
             # what the parent operation was...
             node.operand._p_op = node.op
-            sym = get_op_symbol(node.op)
+            sym = self.get_op_symbol(node.op)
             self.write(sym, ' ' if sym.isalpha() else '', node.operand)
 
     def visit_Subscript(self, node):
@@ -2859,7 +2859,7 @@ class GetSymbolTestCase(unittest.TestCase):
     @unittest.skipUnless(sys.version_info >= (3, 5),
                          "ast.MatMult introduced in Python 3.5")
     def test_get_mat_mult(self):
-        self.assertEqual('@', get_op_symbol(ast.MatMult()))
+        self.assertEqual('@', SourceGenerator.get_op_symbol(ast.MatMult()))
 
     def test_op_data(self):
         self.assertEqual(_OP_DATA[0], ['GeneratorExp', '', 1])
@@ -2898,11 +2898,15 @@ class GetSymbolTestCase(unittest.TestCase):
             ast_class = getattr(ast, x, None)
             if ast_class is not None:
                 if len(y) > 0:
-                    self.assertEqual(y, get_op_symbol(ast_class()))
-                    self.assertEqual(y, get_op_symbol(ast_class(), '%s'))
+                    self.assertEqual(y, SourceGenerator.get_op_symbol(
+                        ast_class()))
+                    self.assertEqual(y, SourceGenerator.get_op_symbol(
+                        ast_class(), '%s'))
                 else:
-                    self.assertEqual('', get_op_symbol(ast_class()))
-                    self.assertEqual('', get_op_symbol(ast_class(), '%s'))
+                    self.assertEqual('', SourceGenerator.get_op_symbol(
+                        ast_class()))
+                    self.assertEqual('', SourceGenerator.get_op_symbol(
+                        ast_class(), '%s'))
 
     def test_precedence_object(self):
         self.assertEqual(_PRECEDENCE.GeneratorExp, 1)
