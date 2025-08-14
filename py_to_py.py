@@ -664,7 +664,6 @@ class SourceGenerator(ExplicitNodeVisitor):
         self.new_lines = 0  # Number of lines to insert before next code
         self.colinfo = 0, 0  # index in result of string containing linefeed, and
                              # position of last linefeed in that string
-        self.pretty_string = pretty_string
 
         self.discard_numeric_delim_for_const = False
 
@@ -851,7 +850,7 @@ class SourceGenerator(ExplicitNodeVisitor):
         self.conditional_write(' -> ', self.get_returns(node))
         self.write(':')
         self.body(node.body)
-        if not self.indentation:
+        if self.indentation <= 0:
             self.newline(extra=2)
 
     # introduced in Python 3.5
@@ -1100,7 +1099,7 @@ class SourceGenerator(ExplicitNodeVisitor):
     def visit_Attribute(self, node):
         self.write(node.value, '.', node.attr)
 
-    def visit_Call(self, node, len=len):
+    def visit_Call(self, node):
         write = self.write
         want_comma = []
 
@@ -1224,7 +1223,7 @@ class SourceGenerator(ExplicitNodeVisitor):
             mystr = value
             uni_lit = self.using_unicode_literals
 
-        mystr = self.pretty_string(mystr, embedded, current_line, uni_lit)
+        mystr = pretty_string(mystr, embedded, current_line, uni_lit)
 
         if is_joined:
             mystr = 'f' + mystr
