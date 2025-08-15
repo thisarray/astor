@@ -3056,6 +3056,12 @@ if __name__ == '__main__':
         '-d', '--dump', action='store_true',
         help='dump the abstract syntax tree')
     parser.add_argument(
+        '-i', '--indent', type=int, default=4,
+        help='integer number of spaces to indent (default: %(default)s spaces)')
+    parser.add_argument(
+        '-l', '--line', action='store_true',
+        help='add line information')
+    parser.add_argument(
         'path', nargs='?', default='',
         help='path to the Python file')
     args = parser.parse_args()
@@ -3067,9 +3073,10 @@ if __name__ == '__main__':
             source = f.read()
         node_tree = ast.parse(source, filename)
         if args.dump:
-            print(ast.dump(node_tree))
+            print(ast.dump(node_tree, indent=args.indent))
         else:
-            print(to_source(node_tree, ' ' * 4, False, SourceGenerator))
+            print(to_source(node_tree, ' ' * args.indent, args.line,
+                            SourceGenerator))
     else:
         tests = [
             unittest.defaultTestLoader.loadTestsFromTestCase(CodegenTestCase),
