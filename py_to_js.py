@@ -1,19 +1,4 @@
-"""Python 3 script to roundtrip parse a Python file.
-
-License: 3-clause BSD
-
-Copyright (c) 2008      Armin Ronacher
-Copyright (c) 2012-2017 Patrick Maupin
-Copyright (c) 2013-2017 Berker Peksag
-
-This module converts an AST into Python source code.
-
-Before being version-controlled as part of astor,
-this code came from here (in 2012):
-
-    https://gist.github.com/1250562
-
-"""
+"""Python 3 script to translate a Python file into a JavaScript file."""
 
 import ast
 import collections
@@ -3139,6 +3124,12 @@ if __name__ == '__main__':
         '-d', '--dump', action='store_true',
         help='dump the abstract syntax tree')
     parser.add_argument(
+        '-i', '--indent', type=int, default=2,
+        help='integer number of spaces to indent (default: %(default)s spaces)')
+    parser.add_argument(
+        '-l', '--line', action='store_true',
+        help='add line information')
+    parser.add_argument(
         'path', nargs='?', default='',
         help='path to the Python file')
     args = parser.parse_args()
@@ -3150,9 +3141,10 @@ if __name__ == '__main__':
             source = f.read()
         node_tree = ast.parse(source, filename)
         if args.dump:
-            print(ast.dump(node_tree))
+            print(ast.dump(node_tree, indent=args.indent))
         else:
-            print(to_source(node_tree, ' ' * 4, False, SourceGenerator))
+            print(to_source(node_tree, ' ' * args.indent, args.line,
+                            JavaScriptGenerator))
     else:
         tests = [
             unittest.defaultTestLoader.loadTestsFromTestCase(CodegenTestCase),
