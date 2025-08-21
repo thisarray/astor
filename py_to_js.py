@@ -1500,6 +1500,30 @@ class JavaScriptGenerator(SourceGenerator):
     """String Python convention to replace in JavaScript."""
 
     @staticmethod
+    def get_op_symbol(obj: ast.AST, fmt: str = '%s') -> str:
+        """Given an AST node object, returns a string containing the symbol.
+
+        The code is modified from SourceGenerator to return the JavaScript
+        symbol. An implementation decision was made to map Python equality to
+        JavaScript strict equality.
+        """
+        if isinstance(obj, ast.Or):
+            return fmt % '||'
+        if isinstance(obj, ast.And):
+            return fmt % '&&'
+        if isinstance(obj, ast.Not):
+            return fmt % '!'
+        if isinstance(obj, ast.Eq):
+            return fmt % '==='
+        if isinstance(obj, ast.NotEq):
+            return fmt % '!=='
+        if isinstance(obj, ast.Is):
+            return fmt % '=='
+        if isinstance(obj, ast.IsNot):
+            return fmt % '!='
+        return SourceGenerator.get_op_symbol(obj, fmt)
+
+    @staticmethod
     def get_variables(node, variable_counter):
         """Return a list of all assignment target names under node."""
         result = []
@@ -1550,6 +1574,31 @@ class JavaScriptGenerator(SourceGenerator):
         super().visit(node)
 
     # Statements
+
+    def visit_Assign(self, node):
+        set_precedence(node, node.value, *node.targets)
+        self.newline(node)
+        is_first = True
+        for target in node.targets:
+            if (is_first and isinstance(target, ast.Name) and
+                (self.variable_counter.get(target.id) == 1)):
+                # Declare one off variable as constant
+                if self.in_class and (not self.in_function):
+                    self.write('static ')
+                else:
+                    self.write('const ')
+                is_first = False
+            self.write(target, ' = ')
+        self.visit(node.value)
+        self.write(JavaScriptGenerator.SEMICOLON)
+
+    def visit_AugAssign(self, node):
+        super().visit_AugAssign(node)
+        self.write(JavaScriptGenerator.SEMICOLON)
+
+    def visit_AnnAssign(self, node):
+        super().visit_AnnAssign(node)
+        self.write(JavaScriptGenerator.SEMICOLON)
 
     def visit_ImportFrom(self, node):
         self.visit_Import(node, ImportFrom=True)
