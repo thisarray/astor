@@ -1611,6 +1611,58 @@ class JavaScriptGenerator(SourceGenerator):
             self.write(' from "', node.level * '.', node.module or '', '"')
         self.write(JavaScriptGenerator.SEMICOLON)
 
+    def visit_Expr(self, node):
+        super().visit_Expr(node)
+        self.write(JavaScriptGenerator.SEMICOLON)
+
+    def visit_FunctionDef(self, node, is_async=False):
+        prefix = 'async ' if is_async else ''
+        declaration = 'function '
+        name = node.name
+        if self.in_class:
+            if not self.in_function:
+                # Drop "function" keyword for class methods
+                declaration = ''
+            if name in JavaScriptGenerator.BUILTIN_REPLACEMENT_MAP:
+                name = JavaScriptGenerator.BUILTIN_REPLACEMENT_MAP[name]
+        else:
+            if self.is_generator(node):
+                declaration = 'function* '
+
+        variable_list = self.get_variables(node, self.variable_counter)
+
+        self.in_function = True
+
+        self.decorators(node, 1 if self.indentation > 0 else 2)
+        self.statement(node, '%s%s%s' % (prefix, declaration, name))
+        self.type_params(node)
+        self.write('(')
+        if (self.in_class and (len(node.args.args) > 0) and
+            (node.args.args[0].arg == JavaScriptGenerator.THIS)):
+            # Drop the self argument in method declarations
+            node.args.args.pop(0)
+        self.visit_arguments(node.args)
+        self.write(')')
+        self.conditional_write(' -> ', self.get_returns(node))
+        self.write(' {')
+        self.newline()
+
+        self.indentation += 1
+        if len(variable_list) > 0:
+            # Hoist variables
+            self.write('let ', ', '.join(variable_list))
+            self.write(JavaScriptGenerator.SEMICOLON)
+        self.write(*node.body)
+        self.indentation -= 1
+
+        self.newline()
+        self.write('}')
+        if self.indentation <= 0:
+            # Add 2 newlines if the function definition is at top level
+            self.newline(extra=2)
+
+        self.in_function = False
+
 def canonical(srctxt):
     return textwrap.dedent(srctxt).strip()
 
