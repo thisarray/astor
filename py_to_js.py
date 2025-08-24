@@ -1663,6 +1663,39 @@ class JavaScriptGenerator(SourceGenerator):
 
         self.in_function = False
 
+    def visit_ClassDef(self, node):
+        have_args = False
+
+        def paren_or_comma():
+            nonlocal have_args
+            if have_args:
+                self.write(', ')
+            else:
+                have_args = True
+                self.write(' extends ')
+
+        self.in_class = True
+
+        self.decorators(node, 2)
+        self.statement(node, 'class %s' % node.name)
+        self.type_params(node)
+        for base in node.bases:
+            self.write(paren_or_comma, base)
+        # keywords not available in early version
+        for keyword in self.get_keywords(node):
+            self.write(paren_or_comma, keyword.arg or '',
+                       '=' if keyword.arg else '**', keyword.value)
+        self.conditional_write(paren_or_comma, '*', self.get_starargs(node))
+        self.conditional_write(paren_or_comma, '**', self.get_kwargs(node))
+        self.write(' {')
+        self.body(node.body)
+        self.newline()
+        self.write('}')
+        if self.indentation <= 0:
+            self.newline(extra=2)
+
+        self.in_class = False
+
 def canonical(srctxt):
     return textwrap.dedent(srctxt).strip()
 
