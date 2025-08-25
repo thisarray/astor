@@ -1573,6 +1573,13 @@ class JavaScriptGenerator(SourceGenerator):
 
         super().visit(node)
 
+    def else_body(self, elsewhat):
+        if elsewhat:
+            self.write(self.newline, 'else {')
+            self.body(elsewhat)
+            self.newline()
+            self.write('}')
+
     # Statements
 
     def visit_Assign(self, node):
@@ -1695,6 +1702,25 @@ class JavaScriptGenerator(SourceGenerator):
             self.newline(extra=2)
 
         self.in_class = False
+
+    def visit_If(self, node):
+        set_precedence(node, node.test)
+        self.statement(node, 'if (', node.test, ') {')
+        self.body(node.body)
+        self.newline()
+        self.write('}')
+        while True:
+            else_ = node.orelse
+            if len(else_) == 1 and isinstance(else_[0], ast.If):
+                node = else_[0]
+                set_precedence(node, node.test)
+                self.write(self.newline, 'else if (', node.test, ') {')
+                self.body(node.body)
+                self.newline()
+                self.write('}')
+            else:
+                self.else_body(else_)
+                break
 
 def canonical(srctxt):
     return textwrap.dedent(srctxt).strip()
