@@ -1524,24 +1524,48 @@ class JavaScriptGenerator(SourceGenerator):
         return SourceGenerator.get_op_symbol(obj, fmt)
 
     @staticmethod
-    def get_variables(node, variable_counter):
+    def _get_range_arguments(node):
+        """Return start, stop, and step arguments from a range() call."""
+        result = []
+        if (isinstance(node, ast.Call) and
+            isinstance(node.func, ast.Name) and
+            (node.func.id == 'range')):
+            for arg in node.args:
+                if isinstance(arg, ast.Constant):
+                    result.append(arg.value)
+                elif isinstance(arg, ast.UnaryOp):
+                    result.append(-arg.operand.value)
+        if len(result) == 1:
+            # If there is one argument, then that is stop
+            # start defaults to 0
+            result.insert(0, 0)
+        if len(result) == 2:
+            # If there are two arguments, then they are start and stop
+            # step defaults to 1
+            result.append(1)
+        return result
+
+    @staticmethod
+    def _get_variables(node, variable_counter):
         """Return a list of all assignment target names under node."""
         result = []
-        for n in ast.walk(node):
-            if isinstance(n, ast.Assign):
-                for t in n.targets:
-                    if (isinstance(t, ast.Name) and
-                        isinstance(t.ctx, ast.Store) and
-                        (variable_counter.get(t.id) > 1)):
-                        result.append(t.id)
+        if isinstance(node, ast.AST):
+            for n in ast.walk(node):
+                if isinstance(n, ast.Assign):
+                    for t in n.targets:
+                        if (isinstance(t, ast.Name) and
+                            isinstance(t.ctx, ast.Store) and
+                            (variable_counter.get(t.id, 0) > 1)):
+                            result.append(t.id)
         return sorted(frozenset(result))
 
     @staticmethod
-    def is_generator(node):
+    def _is_generator(node):
         """Return True if node contains an ast.Yield child."""
-        for n in ast.walk(node):
-            if isinstance(n, ast.Yield):
-                return True
+        if isinstance(node, ast.AST):
+            for n in ast.walk(node):
+                if isinstance(n, ast.Yield):
+                    return True
         return False
 
     def __init__(self, indent_with=' ' * 2, add_line_information=False):
@@ -1588,7 +1612,7 @@ class JavaScriptGenerator(SourceGenerator):
         is_first = True
         for target in node.targets:
             if (is_first and isinstance(target, ast.Name) and
-                (self.variable_counter.get(target.id) == 1)):
+                (self.variable_counter.get(target.id, 0) == 1)):
                 # Declare one off variable as constant
                 if self.in_class and (not self.in_function):
                     self.write('static ')
@@ -1633,10 +1657,10 @@ class JavaScriptGenerator(SourceGenerator):
             if name in JavaScriptGenerator.BUILTIN_REPLACEMENT_MAP:
                 name = JavaScriptGenerator.BUILTIN_REPLACEMENT_MAP[name]
         else:
-            if self.is_generator(node):
+            if self._is_generator(node):
                 declaration = 'function* '
 
-        variable_list = self.get_variables(node, self.variable_counter)
+        variable_list = self._get_variables(node, self.variable_counter)
 
         self.in_function = True
 
