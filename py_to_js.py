@@ -1530,19 +1530,15 @@ class JavaScriptGenerator(SourceGenerator):
         if (isinstance(node, ast.Call) and
             isinstance(node.func, ast.Name) and
             (node.func.id == 'range')):
-            for arg in node.args:
-                if isinstance(arg, ast.Constant):
-                    result.append(arg.value)
-                elif isinstance(arg, ast.UnaryOp):
-                    result.append(-arg.operand.value)
+            result = node.args
         if len(result) == 1:
             # If there is one argument, then that is stop
             # start defaults to 0
-            result.insert(0, 0)
+            result.insert(0, ast.Constant(value=0))
         if len(result) == 2:
             # If there are two arguments, then they are start and stop
             # step defaults to 1
-            result.append(1)
+            result.append(ast.Constant(value=1))
         return result
 
     @staticmethod
@@ -1745,6 +1741,55 @@ class JavaScriptGenerator(SourceGenerator):
             else:
                 self.else_body(else_)
                 break
+
+    def visit_For(self, node, is_async=False):
+        set_precedence(node, node.target)
+        prefix = 'async ' if is_async else ''
+        self.statement(node, '%sfor (let ' % prefix, node.target)
+
+        range_arguments = self._get_range_arguments(node.iter)
+        if len(range_arguments) == 3:
+            # Translate looping over a range() call as indexed for loop
+            self.discard_numeric_delim_for_const = True
+
+            # Get the step amount as an integer
+            step = 0
+            if isinstance(range_arguments[2], ast.Constant):
+                step = range_arguments[2].value
+            if isinstance(range_arguments[2], ast.UnaryOp):
+                if isinstance(range_arguments[2].operand, ast.Constant):
+                    step = -range_arguments[2].operand.value
+
+            self.write(' = ', range_arguments[0], '; ')
+            self.write(node.target, ' > ' if step < 0 else ' < ',
+                       range_arguments[1], '; ', node.target)
+            if abs(step) == 1:
+                # Use decrement or increment operator when step is -1 or 1
+                if step < 0:
+                    self.write('--')
+                else:
+                    self.write('++')
+            else:
+                # Otherwise, just add the step amount positive or negative
+                self.write(' += ', range_arguments[2])
+
+            self.discard_numeric_delim_for_const = False
+        else:
+            self.write(' of ', node.iter)
+
+        self.write(') {')
+        self.body(node.body)
+        self.else_body(node.orelse)
+        self.newline()
+        self.write('}')
+
+    def visit_While(self, node):
+        set_precedence(node, node.test)
+        self.statement(node, 'while (', node.test, ') {')
+        self.body(node.body)
+        self.else_body(node.orelse)
+        self.newline()
+        self.write('}')
 
 def canonical(srctxt):
     return textwrap.dedent(srctxt).strip()
