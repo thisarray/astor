@@ -1791,6 +1791,27 @@ class JavaScriptGenerator(SourceGenerator):
         self.newline()
         self.write('}')
 
+    def visit_With(self, node, is_async=False):
+        prefix = 'async ' if is_async else ''
+        self.statement(node, '%swith ' % prefix)
+        with self.delimit():
+            if hasattr(node, "context_expr"):  # Python < 3.3
+                self.visit_withitem(node)
+            else:                              # Python >= 3.3
+                self.comma_list(node.items)
+        self.write(' ', '{')
+        self.body(node.body)
+        self.newline()
+        self.write('}')
+
+    def visit_Pass(self, node):
+        pass
+
+    def visit_Delete(self, node):
+        self.statement(node, 'delete ')
+        self.comma_list(node.targets)
+        self.write(JavaScriptGenerator.SEMICOLON)
+
 def canonical(srctxt):
     return textwrap.dedent(srctxt).strip()
 
