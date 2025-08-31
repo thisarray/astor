@@ -1853,6 +1853,20 @@ class JavaScriptGenerator(SourceGenerator):
         self.newline()
         self.write('}')
 
+    def visit_Exec(self, node):
+        dicts = node.globals, node.locals
+        dicts = dicts[::-1] if dicts[0] is None else dicts
+        self.statement(node, 'eval', '(', node.body, ')')
+        self.conditional_write(' in ', dicts[0])
+        self.conditional_write(', ', dicts[1])
+
+    def visit_Assert(self, node):
+        set_precedence(node, node.test, node.msg)
+        self.statement(node, 'console.assert', '(', node.test)
+        self.conditional_write(', ', node.msg)
+        self.write(')')
+        self.write(JavaScriptGenerator.SEMICOLON)
+
 def canonical(srctxt):
     return textwrap.dedent(srctxt).strip()
 
