@@ -1812,6 +1812,47 @@ class JavaScriptGenerator(SourceGenerator):
         self.comma_list(node.targets)
         self.write(JavaScriptGenerator.SEMICOLON)
 
+    def visit_TryExcept(self, node):
+        self.statement(node, 'try ', '{')
+        self.body(node.body)
+        self.newline()
+        self.write('}')
+        self.write(*node.handlers)
+        self.else_body(node.orelse)
+
+    # new for Python 3.3
+    def visit_Try(self, node):
+        self.statement(node, 'try ', '{')
+        self.body(node.body)
+        self.newline()
+        self.write('}')
+        self.write(*node.handlers)
+        self.else_body(node.orelse)
+        if node.finalbody:
+            self.statement(node, 'finally ', '{')
+            self.body(node.finalbody)
+            self.newline()
+            self.write('}')
+
+    def visit_ExceptHandler(self, node):
+        self.statement(node, 'catch ', '(')
+        if self.conditional_write('', node.type):
+            self.conditional_write(' as ', node.name)
+        self.write(')', ' ', '{')
+        self.body(node.body)
+        self.newline()
+        self.write('}')
+
+    def visit_TryFinally(self, node):
+        self.statement(node, 'try ', '{')
+        self.body(node.body)
+        self.newline()
+        self.write('}')
+        self.statement(node, 'finally ', '{')
+        self.body(node.finalbody)
+        self.newline()
+        self.write('}')
+
 def canonical(srctxt):
     return textwrap.dedent(srctxt).strip()
 
