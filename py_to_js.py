@@ -1867,6 +1867,29 @@ class JavaScriptGenerator(SourceGenerator):
         self.write(')')
         self.write(JavaScriptGenerator.SEMICOLON)
 
+    def visit_Return(self, node):
+        super().visit_Return(node)
+        self.write(JavaScriptGenerator.SEMICOLON)
+
+    def visit_Break(self, node):
+        super().visit_Break(node)
+        self.write(JavaScriptGenerator.SEMICOLON)
+
+    def visit_Continue(self, node):
+        super().visit_Continue(node)
+        self.write(JavaScriptGenerator.SEMICOLON)
+
+    def visit_Raise(self, node):
+        # XXX: Python 2.6 / 3.0 compatibility
+        self.statement(node, 'throw')
+        if self.conditional_write(' ', self.get_exc(node)):
+            self.conditional_write(' from ', node.cause)
+        elif self.conditional_write(' ', self.get_type(node)):
+            set_precedence(node, node.inst)
+            self.conditional_write(', ', node.inst)
+            self.conditional_write(', ', node.tback)
+        self.write(JavaScriptGenerator.SEMICOLON)
+
 def canonical(srctxt):
     return textwrap.dedent(srctxt).strip()
 
