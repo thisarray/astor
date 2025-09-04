@@ -1890,6 +1890,23 @@ class JavaScriptGenerator(SourceGenerator):
             self.conditional_write(', ', node.tback)
         self.write(JavaScriptGenerator.SEMICOLON)
 
+    # Match statement (introduced in Python 3.10)
+    def visit_Match(self, node):
+        self.discard_numeric_delim_for_const = True
+        self.statement(node, 'switch ', '(', node.subject, ')', ' ', '{')
+        self.body(node.cases)
+        self.newline()
+        self.write('}')
+        self.discard_numeric_delim_for_const = False
+
+    def visit_match_case(self, node):
+        self.statement(node, 'case ', node.pattern)
+        self.conditional_write(' if ', node.guard)
+        self.write(': ', '{')
+        self.body(node.body)
+        self.newline()
+        self.write('}')
+
 def canonical(srctxt):
     return textwrap.dedent(srctxt).strip()
 
