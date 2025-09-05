@@ -1595,7 +1595,7 @@ class JavaScriptGenerator(SourceGenerator):
 
     def else_body(self, elsewhat):
         if elsewhat:
-            self.write(self.newline, 'else {')
+            self.write(self.newline, 'else ', '{')
             self.body(elsewhat)
             self.newline()
             self.write('}')
@@ -1614,7 +1614,7 @@ class JavaScriptGenerator(SourceGenerator):
                     self.write('static ')
                 else:
                     self.write('const ')
-                is_first = False
+            is_first = False
             self.write(target, ' = ')
         self.visit(node.value)
         self.write(JavaScriptGenerator.SEMICOLON)
@@ -1671,7 +1671,7 @@ class JavaScriptGenerator(SourceGenerator):
         self.visit_arguments(node.args)
         self.write(')')
         self.conditional_write(' -> ', self.get_returns(node))
-        self.write(' {')
+        self.write(' ', '{')
         self.newline()
 
         self.indentation += 1
@@ -1714,7 +1714,7 @@ class JavaScriptGenerator(SourceGenerator):
                        '=' if keyword.arg else '**', keyword.value)
         self.conditional_write(paren_or_comma, '*', self.get_starargs(node))
         self.conditional_write(paren_or_comma, '**', self.get_kwargs(node))
-        self.write(' {')
+        self.write(' ', '{')
         self.body(node.body)
         self.newline()
         self.write('}')
@@ -1725,7 +1725,7 @@ class JavaScriptGenerator(SourceGenerator):
 
     def visit_If(self, node):
         set_precedence(node, node.test)
-        self.statement(node, 'if (', node.test, ') {')
+        self.statement(node, 'if ', '(', node.test, ')', ' ', '{')
         self.body(node.body)
         self.newline()
         self.write('}')
@@ -1734,7 +1734,8 @@ class JavaScriptGenerator(SourceGenerator):
             if len(else_) == 1 and isinstance(else_[0], ast.If):
                 node = else_[0]
                 set_precedence(node, node.test)
-                self.write(self.newline, 'else if (', node.test, ') {')
+                self.write(self.newline, 'else if ',
+                           '(', node.test, ')', ' ', '{')
                 self.body(node.body)
                 self.newline()
                 self.write('}')
@@ -1745,7 +1746,7 @@ class JavaScriptGenerator(SourceGenerator):
     def visit_For(self, node, is_async=False):
         set_precedence(node, node.target)
         prefix = 'async ' if is_async else ''
-        self.statement(node, '%sfor (let ' % prefix, node.target)
+        self.statement(node, '%sfor ' % prefix, '(', 'let ', node.target)
 
         range_arguments = self._get_range_arguments(node.iter)
         if len(range_arguments) == 3:
@@ -1777,7 +1778,7 @@ class JavaScriptGenerator(SourceGenerator):
         else:
             self.write(' of ', node.iter)
 
-        self.write(') {')
+        self.write(')', ' ', '{')
         self.body(node.body)
         self.else_body(node.orelse)
         self.newline()
@@ -1785,7 +1786,7 @@ class JavaScriptGenerator(SourceGenerator):
 
     def visit_While(self, node):
         set_precedence(node, node.test)
-        self.statement(node, 'while (', node.test, ') {')
+        self.statement(node, 'while ', '(', node.test, ')', ' ', '{')
         self.body(node.body)
         self.else_body(node.orelse)
         self.newline()
