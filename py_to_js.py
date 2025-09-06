@@ -1483,13 +1483,33 @@ class JavaScriptGenerator(SourceGenerator):
     """This visitor outputs JavaScript from a well formed syntax tree."""
 
     BUILTIN_REPLACEMENT_MAP = {
-        '__init__': 'constructor',
         'abs': 'Math.abs',
+        'all': '.every((e) => Boolean(e))',
+        'any': '.some((e) => Boolean(e))',
+        'ascii': '.toString()',
+        'bool': 'Boolean',
+        'chr': 'String.fromCharCode',
+        'dict': 'new Map',
+        'dir': 'console.dir',
+        'frozenset': 'new Set',
+        'input': 'prompt',
+        'len': '.length',
+        'list': 'new Array',
         'max': 'Math.max',
         'min': 'Math.min',
+        'ord': '.charCodeAt()',
         'pow': 'Math.pow',
         'print': 'console.log',
-        'round': 'Math.round'
+        'repr': '.toString()',
+        'reversed': '.slice().reverse()',
+        'round': 'Math.round',
+        'set': 'new Set',
+        'sum': '.reduce((accumulator, currentValue) => accumulator + currentValue, 0)',
+        'tuple': 'new Array',
+        # Special attributes - take care they do not trip you up!
+        '__init__': 'constructor',
+        '__repr__': 'toString',
+        '__str__': 'toString'
     }
     """Dictionary mapping Python built-ins to JavaScript equivalents."""
 
@@ -1907,6 +1927,60 @@ class JavaScriptGenerator(SourceGenerator):
         self.body(node.body)
         self.newline()
         self.write('}')
+
+    # Expressions
+
+    def visit_Call(self, node):
+        want_comma = False
+
+        def write_comma():
+            nonlocal want_comma
+            if want_comma:
+                self.write(', ')
+            else:
+                want_comma = True
+
+        args = node.args
+        keywords = node.keywords
+        starargs = self.get_starargs(node)
+        kwargs = self.get_kwargs(node)
+        numargs = len(args) + len(keywords)
+        numargs += starargs is not None
+        numargs += kwargs is not None
+        p = _PRECEDENCE.Comma if numargs > 1 else _PRECEDENCE.call_one_arg
+        set_precedence(p, *args)
+
+        replacement = None
+        if isinstance(node.func, ast.Name):
+            if node.func.id in self.class_names:
+                # JavaScript objects must be created with "new" operator
+                self.write('new ')
+            else:
+                # Replace Python built-ins with JavaScript equivalents
+                replacement = JavaScriptGenerator.BUILTIN_REPLACEMENT_MAP.get(
+                    node.func.id, None)
+                if (isinstance(replacement, str) and
+                    (not replacement.startswith('.'))):
+                    self.write(replacement)
+        if not isinstance(replacement, str):
+            self.visit(node.func)
+        self.write('(')
+        for arg in args:
+            self.write(write_comma, arg)
+
+        set_precedence(_PRECEDENCE.Comma,
+            *(x.value for x in keywords if x.arg))
+        for keyword in keywords:
+            # a keyword.arg of None indicates dictionary unpacking
+            # (Python >= 3.5)
+            arg = keyword.arg or ''
+            self.write(write_comma, arg, '=' if arg else '**', keyword.value)
+        # 3.5 no longer has these
+        self.conditional_write(write_comma, '*', starargs)
+        self.conditional_write(write_comma, '**', kwargs)
+        self.write(')')
+        if isinstance(replacement, str) and replacement.startswith('.'):
+            self.write(replacement)
 
 def canonical(srctxt):
     return textwrap.dedent(srctxt).strip()
