@@ -1982,6 +1982,29 @@ class JavaScriptGenerator(SourceGenerator):
         if isinstance(replacement, str) and replacement.startswith('.'):
             self.write(replacement)
 
+    def visit_Name(self, node):
+        if self.in_class and (node.id == JavaScriptGenerator.THIS):
+            # While in class definition, replace self with this
+            self.write('this')
+        else:
+            super().visit_Name(node)
+
+    # ast.Constant is new in Python 3.6 and it replaces ast.Bytes,
+    # ast.Ellipsis, ast.NameConstant, ast.Num, ast.Str in Python 3.8
+    def visit_Constant(self, node):
+        value = node.value
+
+        if value is None:
+            self.write('null')
+        elif value is False:
+            # false is all lowercase in JavaScript
+            self.write('false')
+        elif value is True:
+            # true is all lowercase in JavaScript
+            self.write('true')
+        else:
+            super().visit_Constant(node)
+
 def canonical(srctxt):
     return textwrap.dedent(srctxt).strip()
 
