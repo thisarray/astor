@@ -2005,6 +2005,84 @@ class JavaScriptGenerator(SourceGenerator):
         else:
             super().visit_Constant(node)
 
+    def visit_JoinedStr(self, node):
+        """Translate Python f-strings as JavaScript template literals.
+
+        The code is a modified version of _handle_string_constant()
+        from the parent class.
+        """
+        # embedded is used to control when we might want
+        # to use a triple-quoted string.  We determine
+        # if we are in an assignment and/or in an expression
+        precedence = self.get__pp(node)
+        embedded = ((precedence > _PRECEDENCE.Expr) +
+                    (precedence >= _PRECEDENCE.Assign))
+
+        # Flush any pending newlines, because we're about
+        # to severely abuse the result list.
+        self.write('')
+        result = self.result
+
+        # Calculate the string representing the line
+        # we are working on, up to but not including
+        # the string we are adding.
+
+        res_index, str_index = self.colinfo
+        current_line = self.result[res_index:]
+        if str_index:
+            current_line[0] = current_line[0][str_index:]
+        current_line = ''.join(current_line)
+
+        has_ast_constant = sys.version_info >= (3, 6)
+
+        # Handle new f-strings.  This is a bit complicated, because
+        # the tree can contain subnodes that recurse back to JoinedStr
+        # subnodes...
+
+        def recurse(node):
+            for value in node.values:
+                if isinstance(value, ast.Str):
+                    self.write(value.s)
+                elif isinstance(value, ast.FormattedValue):
+                    self.write('${ ')
+                    set_precedence(value, value.value)
+                    self.visit(value.value)
+                    if value.conversion != -1:
+                        self.write('!%s' % chr(value.conversion))
+                    if value.format_spec is not None:
+                        self.write(':')
+                        recurse(value.format_spec)
+                    self.write(' }')
+                elif has_ast_constant and isinstance(value, ast.Constant):
+                    self.write(value.value)
+                else:
+                    kind = type(value).__name__
+                    assert False, 'Invalid node %s inside JoinedStr' % kind
+
+        index = len(result)
+        recurse(node)
+
+        # Flush trailing newlines (so that they are part of mystr)
+        self.write('')
+        mystr = ''.join(result[index:])
+        del result[index:]
+        self.colinfo = res_index, str_index  # Put it back like we found it
+        uni_lit = False  # No formatted byte strings
+
+        mystr = pretty_string(mystr, embedded, current_line, uni_lit)
+
+        # Replace quotes with the backtick
+        if mystr.startswith(("'''", '"""')):
+            mystr = '`' + mystr[3:-3] + '`'
+        else:
+            mystr = '`' + mystr[1:-1] + '`'
+
+        self.write(mystr)
+
+        lf = mystr.rfind('\n') + 1
+        if lf > 0:
+            self.colinfo = len(result) - 1, lf
+
 def canonical(srctxt):
     return textwrap.dedent(srctxt).strip()
 
