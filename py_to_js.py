@@ -2083,6 +2083,33 @@ class JavaScriptGenerator(SourceGenerator):
         if lf > 0:
             self.colinfo = len(result) - 1, lf
 
+    def visit_Tuple(self, node):
+        # JavaScript does not have a separate Tuple type
+        self.visit_List(node)
+
+    def visit_Set(self, node):
+        self.write(JavaScriptGenerator.BUILTIN_REPLACEMENT_MAP['set'])
+        self.write('(')
+        if len(node.elts) > 0:
+            with self.delimit('[]'):
+                self.comma_list(node.elts)
+        self.write(')')
+
+    def visit_Dict(self, node):
+        self.write(JavaScriptGenerator.BUILTIN_REPLACEMENT_MAP['dict'])
+        self.write('(')
+        if len(node.keys) > 0:
+            with self.delimit('[]'):
+                for idx, (key, value) in enumerate(zip(node.keys, node.values)):
+                    if idx > 0:
+                        self.write(', ')
+                    if key:
+                        set_precedence(_PRECEDENCE.Comma, value)
+                        self.write('[', key, ', ', value, ']')
+                    else:
+                        self.write('**', value)
+        self.write(')')
+
 def canonical(srctxt):
     return textwrap.dedent(srctxt).strip()
 
