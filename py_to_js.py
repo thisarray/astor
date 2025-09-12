@@ -2110,6 +2110,19 @@ class JavaScriptGenerator(SourceGenerator):
                         self.write('**', value)
         self.write(')')
 
+    def visit_BinOp(self, node):
+        if isinstance(node.op, ast.FloorDiv):
+            # JavaScript does not have a floor division operator
+            # So substitute with a division wrapped in Math.floor()
+            op, left, right = node.op, node.left, node.right
+            with self.delimit(node, op) as delimiters:
+                p = delimiters.p
+                set_precedence(p, left)
+                set_precedence(p + 1, right)
+                self.write('Math.floor', '(', left, ' / ', right, ')')
+        else:
+            super().visit_BinOp(node)
+
 def canonical(srctxt):
     return textwrap.dedent(srctxt).strip()
 
