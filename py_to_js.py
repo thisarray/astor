@@ -2123,6 +2123,20 @@ class JavaScriptGenerator(SourceGenerator):
         else:
             super().visit_BinOp(node)
 
+    # Override to discard delimiters as needed
+    def visit_UnaryOp(self, node):
+        with self.delimit(node, node.op) as delimiters:
+            if self.discard_numeric_delim_for_const:
+                delimiters.discard = True
+            set_precedence(delimiters.p, node.operand)
+            # In Python 2.x, a unary negative of a literal
+            # number is merged into the number itself.  This
+            # bit of ugliness means it is useful to know
+            # what the parent operation was...
+            node.operand._p_op = node.op
+            sym = self.get_op_symbol(node.op)
+            self.write(sym, ' ' if sym.isalpha() else '', node.operand)
+
 def canonical(srctxt):
     return textwrap.dedent(srctxt).strip()
 
