@@ -2161,6 +2161,14 @@ class JavaScriptGenerator(SourceGenerator):
                 self.visit(node.step)
         self.write(')')
 
+    def visit_Lambda(self, node):
+        """Translate lambda function as arrow function."""
+        with self.delimit(node) as delimiters:
+            set_precedence(delimiters.p, node.body)
+            self.write('(')
+            self.visit_arguments(node.args)
+            self.write(')', ' => ', '(', node.body, ')')
+
 def canonical(srctxt):
     return textwrap.dedent(srctxt).strip()
 
