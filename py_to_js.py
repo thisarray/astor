@@ -2137,6 +2137,30 @@ class JavaScriptGenerator(SourceGenerator):
             sym = self.get_op_symbol(node.op)
             self.write(sym, ' ' if sym.isalpha() else '', node.operand)
 
+    def visit_Subscript(self, node):
+        if isinstance(node.slice, (ast.Slice, ast.Tuple)):
+            set_precedence(node, node.slice)
+            self.write(node.value, node.slice)
+        else:
+            super().visit_Subscript(node)
+
+    def visit_Slice(self, node):
+        set_precedence(node, node.lower, node.upper, node.step)
+        self.write('.slice', '(', node.lower or '0')
+        # This comma must be written out explicitly and not conditional.
+        # Otherwise, in case node.upper is missing but node.step is not
+        # node.step would look like node.upper
+        self.write(', ')
+        self.conditional_write(node.upper)
+        if node.step is not None:
+            # JavaScript .slice() does not support the step argument
+            # node.step is output to aid manual translation
+            self.write(', ')
+            if not (isinstance(node.step, ast.Name) and
+                    node.step.id == 'None'):
+                self.visit(node.step)
+        self.write(')')
+
 def canonical(srctxt):
     return textwrap.dedent(srctxt).strip()
 
