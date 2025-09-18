@@ -2169,6 +2169,21 @@ class JavaScriptGenerator(SourceGenerator):
             self.visit_arguments(node.args)
             self.write(')', ' => ', '(', node.body, ')')
 
+    def visit_GeneratorExp(self, node):
+        # JavaScript does not have a separate generator expression
+        self.visit_ListComp(node)
+
+    def visit_SetComp(self, node):
+        self.write(JavaScriptGenerator.BUILTIN_REPLACEMENT_MAP['set'])
+        with self.delimit():
+            self.write(node.elt, *node.generators)
+
+    def visit_DictComp(self, node):
+        self.write(JavaScriptGenerator.BUILTIN_REPLACEMENT_MAP['dict'])
+        with self.delimit():
+            self.write('[', node.key, ', ', node.value, ']',
+                       *node.generators)
+
 def canonical(srctxt):
     return textwrap.dedent(srctxt).strip()
 
