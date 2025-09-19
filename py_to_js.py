@@ -2184,6 +2184,13 @@ class JavaScriptGenerator(SourceGenerator):
             self.write('[', node.key, ', ', node.value, ']',
                        *node.generators)
 
+    def visit_IfExp(self, node):
+        """Translate if expression as ternary operator."""
+        with self.delimit(node) as delimiters:
+            set_precedence(delimiters.p + 1, node.body, node.test)
+            set_precedence(delimiters.p, node.orelse)
+            self.write('(', node.test, ')', ' ? ', node.body, ' : ', node.orelse)
+
 def canonical(srctxt):
     return textwrap.dedent(srctxt).strip()
 
