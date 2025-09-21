@@ -1523,7 +1523,7 @@ class JavaScriptGenerator(SourceGenerator):
     def get_op_symbol(obj: ast.AST, fmt: str = '%s') -> str:
         """Given an AST node object, returns a string containing the symbol.
 
-        The code is modified from SourceGenerator to return the JavaScript
+        The code is modified from the parent class to return the JavaScript
         symbol. An implementation decision was made to map Python equality to
         JavaScript strict equality.
         """
@@ -1550,15 +1550,17 @@ class JavaScriptGenerator(SourceGenerator):
         if (isinstance(node, ast.Call) and
             isinstance(node.func, ast.Name) and
             (node.func.id == 'range')):
-            result = node.args
-        if len(result) == 1:
-            # If there is one argument, then that is stop
-            # start defaults to 0
-            result.insert(0, ast.Constant(value=0))
-        if len(result) == 2:
-            # If there are two arguments, then they are start and stop
-            # step defaults to 1
-            result.append(ast.Constant(value=1))
+            # Only parse arguments for range() call
+            # Make a shallow copy of the arguments to avoid changing the node
+            result = list(node.args)
+            if len(result) == 1:
+                # If there is one argument, then that is stop
+                # start defaults to 0
+                result.insert(0, ast.Constant(value=0))
+            if len(result) == 2:
+                # If there are two arguments, then they are start and stop
+                # step defaults to 1
+                result.append(ast.Constant(value=1))
         return result
 
     @staticmethod
