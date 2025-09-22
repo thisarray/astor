@@ -1621,6 +1621,47 @@ class JavaScriptGenerator(SourceGenerator):
             self.newline()
             self.write('}')
 
+    def visit_arguments(self, node):
+        want_comma = False
+
+        def write_comma():
+            nonlocal want_comma
+            if want_comma:
+                self.write(', ')
+            else:
+                want_comma = True
+
+        def loop_args(args, defaults):
+            set_precedence(_PRECEDENCE.Comma, defaults)
+            padding = [None] * (len(args) - len(defaults))
+            for arg, default in zip(args, padding + defaults):
+                self.write(write_comma, arg)
+                self.conditional_write('=', default)
+
+        # Make a shallow copy of the arguments to avoid changing the node
+        node_args = list(node.args)
+        if (self.in_class and (len(node_args) > 0) and
+            (node_args[0].arg == JavaScriptGenerator.THIS)):
+            # Drop the self argument in method declarations
+            node_args.pop(0)
+
+        posonlyargs = getattr(node, 'posonlyargs', [])
+        offset = 0
+        if posonlyargs:
+            offset += len(node.defaults) - len(node_args)
+            loop_args(posonlyargs, node.defaults[:offset])
+            self.write(write_comma, '/')
+
+        loop_args(node_args, node.defaults[offset:])
+        self.conditional_write(write_comma, '*', node.vararg)
+
+        kwonlyargs = self.get_kwonlyargs(node)
+        if kwonlyargs:
+            if node.vararg is None:
+                self.write(write_comma, '*')
+            loop_args(kwonlyargs, node.kw_defaults)
+        self.conditional_write(write_comma, '**', node.kwarg)
+
     # Statements
 
     def visit_Assign(self, node):
@@ -1685,10 +1726,6 @@ class JavaScriptGenerator(SourceGenerator):
         self.statement(node, '%s%s%s' % (prefix, declaration, name))
         self.type_params(node)
         self.write('(')
-        if (self.in_class and (len(node.args.args) > 0) and
-            (node.args.args[0].arg == JavaScriptGenerator.THIS)):
-            # Drop the self argument in method declarations
-            node.args.args.pop(0)
         self.visit_arguments(node.args)
         self.write(')')
         self.conditional_write(' -> ', self.get_returns(node))
