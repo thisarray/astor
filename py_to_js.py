@@ -1569,12 +1569,10 @@ class JavaScriptGenerator(SourceGenerator):
         result = []
         if isinstance(node, ast.AST):
             for n in ast.walk(node):
-                if isinstance(n, ast.Assign):
-                    for t in n.targets:
-                        if (isinstance(t, ast.Name) and
-                            isinstance(t.ctx, ast.Store) and
-                            (variable_counter.get(t.id, 0) > 1)):
-                            result.append(t.id)
+                if (isinstance(n, ast.Name) and
+                    isinstance(n.ctx, ast.Store) and
+                    (variable_counter.get(n.id, 0) > 1)):
+                    result.append(n.id)
         return sorted(frozenset(result))
 
     @staticmethod
@@ -1604,13 +1602,14 @@ class JavaScriptGenerator(SourceGenerator):
     def visit(self, node):
         """Visit a node."""
         if self.first_visit:
-            # Count variable assignments on the initial visit
             for n in ast.walk(node):
-                if isinstance(n, ast.Assign):
-                    for t in n.targets:
-                        if (isinstance(t, ast.Name) and
-                            isinstance(t.ctx, ast.Store)):
-                            self.variable_counter.update([t.id])
+                if isinstance(n, ast.ClassDef):
+                    self.class_names.add(n.name)
+                if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store):
+                    # Count variable assignments
+                    # Looking for Name node with Store context
+                    # includes the target of For loop!
+                    self.variable_counter.update([n.id])
             self.first_visit = False
 
         super().visit(node)
