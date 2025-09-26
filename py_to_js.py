@@ -1712,8 +1712,9 @@ class JavaScriptGenerator(SourceGenerator):
             if not self.in_function:
                 # Drop "function" keyword for class methods
                 declaration = ''
-            if name in JavaScriptGenerator.BUILTIN_REPLACEMENT_MAP:
-                name = JavaScriptGenerator.BUILTIN_REPLACEMENT_MAP[name]
+            if name.startswith('__'):
+                if name in JavaScriptGenerator.BUILTIN_REPLACEMENT_MAP:
+                    name = JavaScriptGenerator.BUILTIN_REPLACEMENT_MAP[name]
         else:
             if self._is_generator(node):
                 declaration = 'function* '
@@ -2044,7 +2045,7 @@ class JavaScriptGenerator(SourceGenerator):
             super().visit_Constant(node)
 
     def visit_JoinedStr(self, node):
-        """Translate Python f-strings as JavaScript template literals.
+        """Translate Python f-string as JavaScript template literal.
 
         The code is a modified version of _handle_string_constant()
         from the parent class.
