@@ -1693,9 +1693,9 @@ class JavaScriptGenerator(SourceGenerator):
         self.visit_Import(node, ImportFrom=True)
 
     def visit_Import(self, node, ImportFrom=False):
-        self.statement(node, 'import ')
-        with self.delimit():
-            self.comma_list(node.names)
+        self.statement(node, 'import ', '{', ' ')
+        self.comma_list(node.names)
+        self.write(' ', '}')
         if ImportFrom:
             self.write(' from "', node.level * '.', node.module or '', '"')
         self.write(JavaScriptGenerator.SEMICOLON)
@@ -1811,7 +1811,7 @@ class JavaScriptGenerator(SourceGenerator):
             # Translate looping over a range() call as indexed for loop
             self.discard_numeric_delim_for_const = True
 
-            # Get the step amount as an integer
+            # Parse integer step amount, if possible
             step = 0
             if isinstance(range_arguments[2], ast.Constant):
                 step = range_arguments[2].value
@@ -1991,7 +1991,7 @@ class JavaScriptGenerator(SourceGenerator):
         replacement = None
         if isinstance(node.func, ast.Name):
             if node.func.id in self.class_names:
-                # JavaScript objects must be created with "new" operator
+                # JavaScript objects must be created using "new" keyword
                 self.write('new ')
             else:
                 # Replace Python built-ins with JavaScript equivalents
