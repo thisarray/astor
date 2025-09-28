@@ -1662,6 +1662,27 @@ class JavaScriptGenerator(SourceGenerator):
             loop_args(kwonlyargs, node.kw_defaults)
         self.conditional_write(write_comma, '**', node.kwarg)
 
+    def write_docstring(self, node):
+        """Write the docstring for node as a multi-line JavaScript comment.
+
+        Return True if a docstring was found and written. False otherwise.
+        """
+        docstring = ast.get_docstring(node)
+        if isinstance(docstring, str):
+            self.newline()
+            self.write('/*')
+            self.newline()
+            for line in docstring.splitlines():
+                self.write(' *')
+                cleaned = line.rstrip()
+                if len(cleaned) > 0:
+                    self.write(' ' + cleaned)
+                self.newline()
+            self.write(' */')
+            self.newline()
+            return True
+        return False
+
     # Statements
 
     def visit_Assign(self, node):
