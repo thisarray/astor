@@ -1745,6 +1745,12 @@ class JavaScriptGenerator(SourceGenerator):
         self.in_function = True
 
         self.decorators(node, 1 if self.indentation > 0 else 2)
+        if self.write_docstring(node):
+            # Drop the docstring in the body
+            # if it is successfully written as a comment
+            start = 1
+        else:
+            start = 0
         self.statement(node, '%s%s%s' % (prefix, declaration, name))
         self.type_params(node)
         self.write('(')
@@ -1759,7 +1765,7 @@ class JavaScriptGenerator(SourceGenerator):
             # Hoist variables
             self.write('let ', ', '.join(variable_list))
             self.write(JavaScriptGenerator.SEMICOLON)
-        self.write(*node.body)
+        self.write(*node.body[start:])
         self.indentation -= 1
 
         self.newline()
@@ -1784,6 +1790,12 @@ class JavaScriptGenerator(SourceGenerator):
         self.in_class = True
 
         self.decorators(node, 2)
+        if self.write_docstring(node):
+            # Drop the docstring in the body
+            # if it is successfully written as a comment
+            start = 1
+        else:
+            start = 0
         self.statement(node, 'class %s' % node.name)
         self.type_params(node)
         for base in node.bases:
@@ -1795,7 +1807,7 @@ class JavaScriptGenerator(SourceGenerator):
         self.conditional_write(paren_or_comma, '*', self.get_starargs(node))
         self.conditional_write(paren_or_comma, '**', self.get_kwargs(node))
         self.write(' ', '{')
-        self.body(node.body)
+        self.body(node.body[start:])
         self.newline()
         self.write('}')
         if self.indentation <= 0:
