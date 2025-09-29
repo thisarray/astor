@@ -2263,6 +2263,15 @@ class JavaScriptGenerator(SourceGenerator):
             set_precedence(delimiters.p, node.orelse)
             self.write('(', node.test, ')', ' ? ', node.body, ' : ', node.orelse)
 
+    def visit_Module(self, node):
+        if self.write_docstring(node):
+            # Drop the docstring in the body
+            # if it is successfully written as a comment
+            start = 1
+        else:
+            start = 0
+        self.write(*node.body[start:])
+
 def canonical(srctxt):
     return textwrap.dedent(srctxt).strip()
 
