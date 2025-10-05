@@ -836,7 +836,7 @@ class SourceGenerator(ExplicitNodeVisitor):
         self.conditional_write(' -> ', self.get_returns(node))
         self.write(':')
         self.body(node.body)
-        if self.indentation <= 0:
+        if not self.indentation:
             self.newline(extra=2)
 
     # introduced in Python 3.5
@@ -3831,6 +3831,9 @@ if __name__ == '__main__':
     import os.path
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
+        '-c', '--count', action='store_true',
+        help='print details parsed from the Python code')
+    parser.add_argument(
         '-d', '--dump', action='store_true',
         help='dump the abstract syntax tree')
     parser.add_argument(
@@ -3850,7 +3853,12 @@ if __name__ == '__main__':
         with open(args.path, 'r', encoding='utf-8') as f:
             source = f.read()
         node_tree = ast.parse(source, filename)
-        if args.dump:
+        if args.count:
+            visitor = JavaScriptGenerator(' ' * args.indent, args.line)
+            visitor.visit(node_tree)
+            print(sorted(visitor.class_names))
+            print(visitor.variable_counter)
+        elif args.dump:
             print(ast.dump(node_tree, indent=args.indent))
         else:
             print(to_source(node_tree, ' ' * args.indent, args.line,
