@@ -850,7 +850,7 @@ class SourceGenerator(ExplicitNodeVisitor):
         self.conditional_write(' -> ', self.get_returns(node))
         self.write(':')
         self.body(node.body)
-        if self.indentation <= 0:
+        if not self.indentation:
             self.newline(extra=2)
 
     # introduced in Python 3.5
