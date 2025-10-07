@@ -1596,6 +1596,9 @@ class JavaScriptGenerator(SourceGenerator):
         self.first_visit = True
         """Boolean flag indicating if this is the initial visit."""
 
+        self.class_names = set()
+        """set of string names of defined classes."""
+
         self.variable_counter = collections.Counter()
         """Count the number of times each variable is assigned."""
 
