@@ -3828,6 +3828,27 @@ class SourceReprTestCase(unittest.TestCase):
         self.assertEqual(7, total_length(['foobar', '\n']))
         self.assertEqual(13, total_length(['foobar', 'fo\u00f6b\u00e4r', '\n']))
 
+class JavaScriptTestCase(unittest.TestCase):
+
+    def test_get_op_symbol(self):
+        """Test the JavaScript symbols."""
+        for ast_class, symbol in [
+            (ast.Or(), '||'),
+            (ast.And(), '&&'),
+            (ast.Not(), '!'),
+            (ast.Eq(), '==='),
+            (ast.NotEq(), '!=='),
+            (ast.Is(), '=='),
+            (ast.IsNot(), '!='),
+            (ast.In(), 'in'),
+            (ast.NotIn(), 'not in'),
+            (ast.Add(), '+'),
+            (ast.Sub(), '-')]:
+            self.assertEqual(JavaScriptGenerator.get_op_symbol(ast_class),
+                             symbol)
+            self.assertEqual(JavaScriptGenerator.get_op_symbol(
+                ast_class, 'foobar %sbaz'), 'foobar ' + symbol + 'baz')
+
 
 if __name__ == '__main__':
     import argparse
@@ -3871,6 +3892,7 @@ if __name__ == '__main__':
             unittest.defaultTestLoader.loadTestsFromTestCase(CodegenTestCase),
             unittest.defaultTestLoader.loadTestsFromTestCase(GetSymbolTestCase),
             unittest.defaultTestLoader.loadTestsFromTestCase(PublicAPITestCase),
-            unittest.defaultTestLoader.loadTestsFromTestCase(SourceReprTestCase)
+            unittest.defaultTestLoader.loadTestsFromTestCase(SourceReprTestCase),
+            unittest.defaultTestLoader.loadTestsFromTestCase(JavaScriptTestCase)
         ]
         unittest.TextTestRunner(verbosity=2).run(unittest.TestSuite(tests))
