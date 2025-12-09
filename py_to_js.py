@@ -3849,6 +3849,81 @@ class JavaScriptTestCase(unittest.TestCase):
             self.assertEqual(JavaScriptGenerator.get_op_symbol(
                 ast_class, 'foobar %sbaz'), 'foobar ' + symbol + 'baz')
 
+    def test_get_range_arguments(self):
+        """Test returning the range arguments from a range() call."""
+        for value in [None, 42, '', [],
+                      ast.Constant(value=None),
+                      ast.Constant(value=42),
+                      ast.Name(id='spam', ctx=ast.Store()),
+                      ast.Call(func=ast.Name(id='', ctx=ast.Load()),
+                               args=[ast.Constant(value=42)])]:
+            self.assertEqual(JavaScriptGenerator._get_range_arguments(value),
+                             [])
+
+        result = JavaScriptGenerator._get_range_arguments(
+            ast.Call(func=ast.Name(id='range', ctx=ast.Load()),
+                     args=[ast.Constant(value=42)]))
+        self.assertEqual(len(result), 3)
+        self.assertEqual(result[0].value, 0)
+        self.assertEqual(result[1].value, 42)
+        self.assertEqual(result[2].value, 1)
+
+        result = JavaScriptGenerator._get_range_arguments(
+            ast.Call(func=ast.Name(id='range', ctx=ast.Load()),
+                     args=[ast.Constant(value=1), ast.Constant(value=10)]))
+        self.assertEqual(len(result), 3)
+        self.assertEqual(result[0].value, 1)
+        self.assertEqual(result[1].value, 10)
+        self.assertEqual(result[2].value, 1)
+
+        result = JavaScriptGenerator._get_range_arguments(
+            ast.Call(func=ast.Name(id='range', ctx=ast.Load()),
+                     args=[ast.Constant(value=1), ast.Constant(value=100),
+                           ast.Constant(value=10)]))
+        self.assertEqual(len(result), 3)
+        self.assertEqual(result[0].value, 1)
+        self.assertEqual(result[1].value, 100)
+        self.assertEqual(result[2].value, 10)
+
+        result = JavaScriptGenerator._get_range_arguments(
+            ast.Call(func=ast.Name(id='range', ctx=ast.Load()),
+                     args=[ast.Constant(value=10), ast.Constant(value=1)]))
+        self.assertEqual(len(result), 3)
+        self.assertEqual(result[0].value, 10)
+        self.assertEqual(result[1].value, 1)
+        self.assertEqual(result[2].value, 1)
+
+        result = JavaScriptGenerator._get_range_arguments(
+            ast.Call(func=ast.Name(id='range', ctx=ast.Load()),
+                     args=[ast.Constant(value=100), ast.Constant(value=1),
+                           ast.Constant(value=10)]))
+        self.assertEqual(len(result), 3)
+        self.assertEqual(result[0].value, 100)
+        self.assertEqual(result[1].value, 1)
+        self.assertEqual(result[2].value, 10)
+
+        result = JavaScriptGenerator._get_range_arguments(
+            ast.Call(func=ast.Name(id='range', ctx=ast.Load()),
+                     args=[ast.Constant(value=10), ast.Constant(value=1),
+                           ast.UnaryOp(op=ast.USub(),
+                                       operand=ast.Constant(value=1))]))
+        self.assertEqual(len(result), 3)
+        self.assertEqual(result[0].value, 10)
+        self.assertEqual(result[1].value, 1)
+        self.assertIsInstance(result[2].op, ast.USub)
+        self.assertEqual(result[2].operand.value, 1)
+
+        result = JavaScriptGenerator._get_range_arguments(
+            ast.Call(func=ast.Name(id='range', ctx=ast.Load()),
+                     args=[ast.Constant(value=100), ast.Constant(value=1),
+                           ast.UnaryOp(op=ast.USub(),
+                                       operand=ast.Constant(value=10))]))
+        self.assertEqual(len(result), 3)
+        self.assertEqual(result[0].value, 100)
+        self.assertEqual(result[1].value, 1)
+        self.assertIsInstance(result[2].op, ast.USub)
+        self.assertEqual(result[2].operand.value, 10)
+
 
 if __name__ == '__main__':
     import argparse
