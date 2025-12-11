@@ -3924,6 +3924,37 @@ class JavaScriptTestCase(unittest.TestCase):
         self.assertIsInstance(result[2].op, ast.USub)
         self.assertEqual(result[2].operand.value, 10)
 
+    def test_get_variables(self):
+        """Test returning all assignment target names under node."""
+        for value in [None, 42, '', [],
+                      ast.Constant(value=None),
+                      ast.Constant(value=42),
+                      ast.Call(func=ast.Name(id='', ctx=ast.Load()),
+                               args=[ast.Constant(value=42)])]:
+            self.assertEqual(JavaScriptGenerator._get_variables(value, {}),
+                             [])
+            for i in range(10):
+                self.assertEqual(JavaScriptGenerator._get_variables(
+                    value, {'spam': i}), [])
+
+        for value in [ast.Name(id='spam', ctx=ast.Store()),
+                      ast.Assign(
+                          targets=[ast.Name(id='spam', ctx=ast.Store())],
+                          value=ast.Constant(value=None)),
+                      # Test the target of For loop is found
+                      ast.For(target=[ast.Name(id='spam', ctx=ast.Store())])]:
+            self.assertEqual(JavaScriptGenerator._get_variables(value, {}),
+                             [])
+            for i in range(10):
+                self.assertEqual(JavaScriptGenerator._get_variables(
+                    value, {'foobar': i}), [])
+            for i in range(2):
+                self.assertEqual(JavaScriptGenerator._get_variables(
+                    value, {'spam': i}), [])
+            for i in range(2, 10):
+                self.assertEqual(JavaScriptGenerator._get_variables(
+                    value, {'spam': i}), ['spam'])
+
 
 if __name__ == '__main__':
     import argparse
