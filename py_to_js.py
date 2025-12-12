@@ -3955,6 +3955,29 @@ class JavaScriptTestCase(unittest.TestCase):
                 self.assertEqual(JavaScriptGenerator._get_variables(
                     value, {'spam': i}), ['spam'])
 
+        # Test multiple target names
+        value = ast.FunctionDef(body=[
+            ast.Name(id='foo', ctx=ast.Store()),
+            ast.Assign(targets=[ast.Name(id='bar', ctx=ast.Store())],
+                       value=ast.Constant(value=None)),
+            ast.Name(id='foo', ctx=ast.Store()),
+            ast.For(target=[ast.Name(id='baz', ctx=ast.Store())])])
+        self.assertEqual(JavaScriptGenerator._get_variables(value, {}),
+                         [])
+        for i in range(10):
+            self.assertEqual(JavaScriptGenerator._get_variables(
+                value, {'spam': i}), [])
+        self.assertEqual(JavaScriptGenerator._get_variables(
+            value, {'foo': 0, 'bar': 1, 'baz': 2}), ['baz'])
+        self.assertEqual(JavaScriptGenerator._get_variables(
+            value, {'foo': 1, 'bar': 2, 'baz': 3}), ['bar', 'baz'])
+        for i in range(2):
+            self.assertEqual(JavaScriptGenerator._get_variables(
+                value, {'foo': i, 'bar': i, 'baz': i}), [])
+        for i in range(2, 10):
+            self.assertEqual(JavaScriptGenerator._get_variables(
+                value, {'foo': i, 'bar': i, 'baz': i}), ['bar', 'baz', 'foo'])
+
 
 if __name__ == '__main__':
     import argparse
