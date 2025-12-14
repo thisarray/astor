@@ -3856,7 +3856,9 @@ class JavaScriptTestCase(unittest.TestCase):
                       ast.Constant(value=42),
                       ast.Name(id='spam', ctx=ast.Store()),
                       ast.Call(func=ast.Name(id='', ctx=ast.Load()),
-                               args=[ast.Constant(value=42)])]:
+                               args=[ast.Constant(value=42)]),
+                      ast.Call(func=ast.Name(id='range', ctx=ast.Load()),
+                               args=[])]:
             self.assertEqual(JavaScriptGenerator._get_range_arguments(value),
                              [])
 
