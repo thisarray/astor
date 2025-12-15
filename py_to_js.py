@@ -3980,6 +3980,19 @@ class JavaScriptTestCase(unittest.TestCase):
             self.assertEqual(JavaScriptGenerator._get_variables(
                 value, {'foo': i, 'bar': i, 'baz': i}), ['bar', 'baz', 'foo'])
 
+    def test_is_generator(self):
+        """Test if a function definition is for a generator."""
+        for value in [None, 42, '', [],
+                      ast.Constant(value=None),
+                      ast.Constant(value=42),
+                      ast.Name(id='spam', ctx=ast.Store()),
+                      ast.Call(func=ast.Name(id='', ctx=ast.Load()),
+                               args=[ast.Constant(value=42)])]:
+            self.assertFalse(JavaScriptGenerator._is_generator(value))
+            if isinstance(value, ast.AST):
+                self.assertTrue(JavaScriptGenerator._is_generator(
+                    ast.Yield(value)))
+
 
 if __name__ == '__main__':
     import argparse
