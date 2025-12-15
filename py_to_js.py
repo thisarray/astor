@@ -3993,6 +3993,19 @@ class JavaScriptTestCase(unittest.TestCase):
                 self.assertTrue(JavaScriptGenerator._is_generator(
                     ast.Yield(value)))
 
+    def test_imports(self):
+        source = "import ast"
+        self.assertTranslation(source, 'import { ast };')
+        source = "import operator as op"
+        self.assertTranslation(source, 'import { operator as op };')
+        source = "from math import floor"
+        self.assertTranslation(source, 'import { floor } from "math";')
+        source = "from .. import foobar"
+        self.assertTranslation(source, 'import { foobar } from "..";')
+        source = "from ..aaa import foo, bar as bar2"
+        self.assertTranslation(
+            source, 'import { foo, bar as bar2 } from "..aaa";')
+
 
 if __name__ == '__main__':
     import argparse
