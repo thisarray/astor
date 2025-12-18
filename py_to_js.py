@@ -3830,6 +3830,16 @@ class SourceReprTestCase(unittest.TestCase):
 
 class JavaScriptTestCase(unittest.TestCase):
 
+    def assertTranslation(self, python_source, javascript_source, indent=2):
+        """Test python_source is translated to expected javascript_source."""
+        tree = ast.parse(canonical(python_source))
+        tree_dump = ast.dump(tree, indent=indent)
+        self.assertEqual(to_source(tree, ' ' * indent, False,
+                                   JavaScriptGenerator).rstrip(),
+                         javascript_source)
+        # Test the syntax tree was not modified
+        self.assertEqual(ast.dump(tree, indent=indent), tree_dump)
+
     def test_get_op_symbol(self):
         """Test the JavaScript symbols."""
         for ast_class, symbol in [
@@ -4005,6 +4015,11 @@ class JavaScriptTestCase(unittest.TestCase):
         source = "from ..aaa import foo, bar as bar2"
         self.assertTranslation(
             source, 'import { foo, bar as bar2 } from "..aaa";')
+
+    def test_empty_iterable_literals(self):
+        self.assertTranslation('()', '[];')
+        self.assertTranslation('[]', '[];')
+        self.assertTranslation('{}', 'new Map();')
 
 
 if __name__ == '__main__':
