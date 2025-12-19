@@ -4021,6 +4021,13 @@ class JavaScriptTestCase(unittest.TestCase):
         self.assertTranslation('[]', '[];')
         self.assertTranslation('{}', 'new Map();')
 
+    def test_dictionary_literals(self):
+        source = "{'a': 1, 'b': 2}"
+        self.assertTranslation(source, "new Map([['a', 1], ['b', 2]]);")
+        another_source = "{'nested': ['structures', {'are': 'important'}]}"
+        self.assertTranslation(another_source, """\
+new Map([['nested', ['structures', new Map([['are', 'important']])]]]);""")
+
 
 if __name__ == '__main__':
     import argparse
