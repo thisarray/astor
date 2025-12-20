@@ -4028,6 +4028,69 @@ class JavaScriptTestCase(unittest.TestCase):
         self.assertTranslation(another_source, """\
 new Map([['nested', ['structures', new Map([['are', 'important']])]]]);""")
 
+    def test_try_expect(self):
+        source = """
+            try:
+                'spam'[10]
+            except IndexError:
+                pass"""
+        self.assertTranslation(source, '''try {
+  """spam"""[10];
+}
+catch (IndexError) {
+}''')
+
+        source = """
+            try:
+                'spam'[10]
+            except IndexError as exc:
+                sys.stdout.write(exc)"""
+        self.assertTranslation(source, '''try {
+  """spam"""[10];
+}
+catch (IndexError as exc) {
+  sys.stdout.write(exc);
+}''')
+
+        source = """
+            try:
+                'spam'[10]
+            except IndexError as exc:
+                sys.stdout.write(exc)
+            else:
+                pass
+            finally:
+                pass"""
+        self.assertTranslation(source, '''try {
+  """spam"""[10];
+}
+catch (IndexError as exc) {
+  sys.stdout.write(exc);
+}
+else {
+}
+finally {
+}''')
+
+        source = """
+            try:
+                size = len(iterable)
+            except (TypeError, AttributeError):
+                pass
+            else:
+                if n >= size:
+                    return sorted(iterable, key=key, reverse=True)[:n]"""
+        self.assertTranslation(source, '''try {
+  const size = (iterable).length;
+}
+catch ([TypeError, AttributeError]) {
+}
+else {
+  if (n >= size) {
+    return sorted(iterable, key=key, reverse=true).slice(0, n);
+  }
+}''')
+
 
 if __name__ == '__main__':
     import argparse
