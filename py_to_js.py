@@ -4091,6 +4091,12 @@ else {
   }
 }''')
 
+    def test_del_statement(self):
+        source = "del l[0]"
+        self.assertTranslation(source, 'delete l[0];')
+        source = "del obj.x"
+        self.assertTranslation(source, 'delete obj.x;')
+
 
 if __name__ == '__main__':
     import argparse
