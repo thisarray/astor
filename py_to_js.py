@@ -4097,6 +4097,46 @@ else {
         source = "del obj.x"
         self.assertTranslation(source, 'delete obj.x;')
 
+    def test_arguments(self):
+        source = """
+            j = [1, 2, 3]
+
+
+            def test(a1, a2, b1=j, b2='123', b3={}, b4=[]):
+                pass"""
+        self.assertTranslation(source, '''const j = [1, 2, 3];
+
+
+function test(a1, a2, b1=j, b2='123', b3=new Map(), b4=[]) {
+}''')
+
+    @unittest.skipUnless(sys.version_info >= (3, 8, 0, "alpha", 4),
+                         "positional only arguments introduced in Python 3.8")
+    def test_positional_only_arguments(self):
+        source = """
+        def test(a, b, /, c, *, d, **kwargs):
+            pass
+
+
+        def test(a=3, b=4, /, c=7):
+            pass
+
+
+        def test(a, b=4, /, c=8, d=9):
+            pass
+        """
+        self.assertTranslation(source, '''\
+function test(a, b, /, c, *, d, **kwargs) {
+}
+
+
+function test(a=3, b=4, /, c=7) {
+}
+
+
+function test(a, b=4, /, c=8, d=9) {
+}''')
+
 
 if __name__ == '__main__':
     import argparse
