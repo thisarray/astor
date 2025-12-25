@@ -4137,6 +4137,10 @@ function test(a=3, b=4, /, c=7) {
 function test(a, b=4, /, c=8, d=9) {
 }''')
 
+    def test_attribute(self):
+        self.assertTranslation("x.foo", 'x.foo;')
+        self.assertTranslation("(5).foo", '(5).foo;')
+
 
 if __name__ == '__main__':
     import argparse
