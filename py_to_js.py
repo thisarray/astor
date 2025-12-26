@@ -4141,6 +4141,25 @@ function test(a, b=4, /, c=8, d=9) {
         self.assertTranslation("x.foo", 'x.foo;')
         self.assertTranslation("(5).foo", '(5).foo;')
 
+    def test_multiple_call_unpackings(self):
+        source = """
+            my_function(*[1], *[2], **{'three': 3}, **{'four': 'four'})"""
+        self.assertTranslation(source, '''\
+my_function(*[1], *[2], **new Map([['three', 3]]), **new Map([['four',
+    'four']]));''')
+
+    def test_right_hand_side_dictionary_unpacking(self):
+        source = """
+            our_dict = {'a': 1, **{'b': 2, 'c': 3}}"""
+        self.assertTranslation(source, '''\
+const our_dict = new Map([['a', 1], **new Map([['b', 2], ['c', 3]])]);''')
+
+    def test_dictionary_unpacking_parens(self):
+        self.assertTranslation("f(**x)", 'f(**x);')
+        self.assertTranslation("{**x}", 'new Map([**x]);')
+        self.assertTranslation("f(**([] or 5))", 'f(**([] || 5));')
+        self.assertTranslation("{**([] or 5)}", 'new Map([**([] || 5)]);')
+
 
 if __name__ == '__main__':
     import argparse
