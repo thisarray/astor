@@ -4160,6 +4160,26 @@ const our_dict = new Map([['a', 1], **new Map([['b', 2], ['c', 3]])]);''')
         self.assertTranslation("f(**([] or 5))", 'f(**([] || 5));')
         self.assertTranslation("{**([] or 5)}", 'new Map([**([] || 5)]);')
 
+    def test_async_def_with_for(self):
+        source = """
+            async def read_data(db):
+                async with connect(db) as db_cxn:
+                    data = await db_cxn.fetch('SELECT foo FROM bar;')
+                async for datum in data:
+                    if quux(datum):
+                        return datum"""
+        self.assertTranslation(source, '''\
+async function read_data(db) {
+  async with (connect(db) as db_cxn) {
+    const data = await db_cxn.fetch('SELECT foo FROM bar;');
+  }
+  async for (let datum of data) {
+    if (quux(datum)) {
+      return datum;
+    }
+  }
+}''')
+
 
 if __name__ == '__main__':
     import argparse
