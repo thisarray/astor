@@ -4180,6 +4180,15 @@ async function read_data(db) {
   }
 }''')
 
+    def test_double_await(self):
+        source = """
+            async def foo():
+                return await (await bar())"""
+        self.assertTranslation(source, '''\
+async function foo() {
+  return await (await bar());
+}''')
+
 
 if __name__ == '__main__':
     import argparse
