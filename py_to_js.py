@@ -4189,6 +4189,15 @@ async function foo() {
   return await (await bar());
 }''')
 
+    def test_class_definition_with_starbases_and_kwargs(self):
+        source = """
+            class TreeFactory(*[FactoryMixin, TreeBase], **{'metaclass': Foo}):
+                pass"""
+        self.assertTranslation(source, '''\
+class TreeFactory extends *[FactoryMixin, TreeBase], **new Map([[
+    'metaclass', Foo]]) {
+}''')
+
 
 if __name__ == '__main__':
     import argparse
