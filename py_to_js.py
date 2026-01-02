@@ -4231,6 +4231,29 @@ function* dummy() {
         source = "yield from sam()"
         self.assertTranslation(source, source + ';')
 
+    def test_with(self):
+        source = """
+            with foo:
+                pass
+        """
+        self.assertTranslation(source, '''\
+with (foo) {
+}''')
+        source = """
+            with foo as bar:
+                pass
+        """
+        self.assertTranslation(source, '''\
+with (foo as bar) {
+}''')
+        source = """
+            with foo as bar, mary, william as bill:
+                pass
+        """
+        self.assertTranslation(source, '''\
+with (foo as bar, mary, william as bill) {
+}''')
+
 
 if __name__ == '__main__':
     import argparse
