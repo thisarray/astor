@@ -4198,6 +4198,39 @@ class TreeFactory extends *[FactoryMixin, TreeBase], **new Map([[
     'metaclass', Foo]]) {
 }''')
 
+    def test_yield(self):
+        source = "yield"
+        self.assertTranslation(source, source + ';')
+        source = """
+        def dummy():
+            yield"""
+        self.assertTranslation(source, '''\
+function* dummy() {
+  yield;
+}''')
+        source = "foo((yield bar))"
+        self.assertTranslation(source, source + ';')
+        source = "(yield bar)()"
+        self.assertTranslation(source, source + ';')
+        source = "return (yield 1)"
+        self.assertTranslation(source, source + ';')
+        source = "return (yield from sam())"
+        self.assertTranslation(source, source + ';')
+        source = "((yield a) for b in c)"
+        self.assertTranslation(source, '[(yield a) for b in c];')
+        source = "[(yield)]"
+        self.assertTranslation(source, source + ';')
+        source = "if (yield): pass"
+        self.assertTranslation(source, '''if ((yield)) {
+}''')
+        source = "if (yield from foo): pass"
+        self.assertTranslation(source, '''if ((yield from foo)) {
+}''')
+        source = "(yield from (a, b))"
+        self.assertTranslation(source, 'yield from [a, b];')
+        source = "yield from sam()"
+        self.assertTranslation(source, source + ';')
+
 
 if __name__ == '__main__':
     import argparse
