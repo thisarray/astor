@@ -4254,6 +4254,25 @@ with (foo as bar) {
 with (foo as bar, mary, william as bill) {
 }''')
 
+    def test_complex(self):
+        source = """
+            (3) + (4j) + (1+2j) + (1+0j)
+        """
+        self.assertTranslation(source, '3 + 4.0j + (1 + 2.0j) + (1 + 0.0j);')
+
+    def test_inf(self):
+        source = """
+            (1e1000) + (-1e1000) + (1e1000j) + (-1e1000j)
+        """
+        self.assertTranslation(
+            source, '1e1000 + -1e1000 + 1e1000j + -1e1000j;')
+        # We special case infinities in code_gen. So we will
+        # return the same AST construction but it won't
+        # roundtrip to 'source'. See the SourceGenerator.visit_Num
+        # method for details. (#82)
+        source = 'a = 1e400'
+        self.assertTranslation(source, 'const a = 1e1000;')
+
 
 if __name__ == '__main__':
     import argparse
