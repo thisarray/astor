@@ -4273,6 +4273,12 @@ with (foo as bar, mary, william as bill) {
         source = 'a = 1e400'
         self.assertTranslation(source, 'const a = 1e1000;')
 
+    def test_unary(self):
+        source = """
+            -(1) + ~(2) + +(3)
+        """
+        self.assertTranslation(source, '-1 + ~2 + +3;')
+
 
 if __name__ == '__main__':
     import argparse
