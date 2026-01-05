@@ -4279,6 +4279,35 @@ with (foo as bar, mary, william as bill) {
         """
         self.assertTranslation(source, '-1 + ~2 + +3;')
 
+    def test_pow(self):
+        source = """
+            (-2) ** (-3)
+        """
+        self.assertTranslation(source, '(-2) ** -3;')
+        source = """
+            (+2) ** (+3)
+        """
+        self.assertTranslation(source, '(+2) ** +3;')
+        source = """
+            2 ** 3 ** 4
+        """
+        self.assertTranslation(source, '2 ** 3 ** 4;')
+        source = """
+            -2 ** -3
+        """
+        self.assertTranslation(source, '-2 ** -3;')
+        source = """
+            -2 ** -3 ** -4
+        """
+        self.assertTranslation(source, '-2 ** -3 ** -4;')
+        source = """
+            -((-1) ** other._sign)
+            (-1) ** self._sign
+        """
+        self.assertTranslation(source, '''\
+-(-1) ** other._sign;
+(-1) ** self._sign;''')
+
 
 if __name__ == '__main__':
     import argparse
