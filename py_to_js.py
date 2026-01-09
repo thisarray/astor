@@ -4308,6 +4308,41 @@ with (foo as bar, mary, william as bill) {
 -(-1) ** other._sign;
 (-1) ** self._sign;''')
 
+    def test_comprehension(self):
+        source = """
+            ((x,y) for x,y in zip(a,b) if a)
+        """
+        self.assertTranslation(
+            source, '[[x, y] for [x, y] in zip(a, b) if a];')
+        source = """
+            fields = [(a, _format(b)) for (a, b) in iter_fields(node) if a]
+        """
+        self.assertTranslation(source, '''\
+const fields = [[a, _format(b)] for [a, b] in iter_fields(node) if a];''')
+        source = """
+            ra = np.fromiter(((i * 3, i * 2) for i in range(10)),
+                                n, dtype='i8,f8')
+        """
+        self.assertTranslation(source, '''\
+const ra = np.fromiter([[i * 3, i * 2] for i in range(10)], n, dtype='i8,f8');''')
+
+    def test_async_comprehension(self):
+        source = """
+            async def f():
+                [(await x) async for x in y]
+                [(await i) for i in b if await c]
+                (await x async for x in y)
+                {i for i in b async for i in a if await i for b in i}
+        """
+        self.assertTranslation(source, '''\
+async function f() {
+  let i, x;
+  [(await x) async for x in y];
+  [(await i) for i in b if await c];
+  [(await x) async for x in y];
+  new Set(i for i in b async for i in a if await i for b in i);
+}''')
+
 
 if __name__ == '__main__':
     import argparse
