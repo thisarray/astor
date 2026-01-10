@@ -4343,6 +4343,61 @@ async function f() {
   new Set(i for i in b async for i in a if await i for b in i);
 }''')
 
+    def test_tuple_corner_cases(self):
+        source = """
+            a = ()
+        """
+        self.assertTranslation(source, 'const a = [];')
+        source = """
+            assert (a, b), (c, d)
+        """
+        self.assertTranslation(source, 'console.assert([a, b], [c, d]);')
+        source = """
+            return UUID(fields=(time_low, time_mid, time_hi_version,
+                  clock_seq_hi_variant, clock_seq_low, node), version=1)
+        """
+        self.assertTranslation(source, '''\
+return UUID(fields=[time_low, time_mid, time_hi_version,
+    clock_seq_hi_variant, clock_seq_low, node], version=1);''')
+        source = """
+            raise(os.error, ('multiple errors:', errors))
+        """
+        self.assertTranslation(source, '''\
+throw [os.error, ['multiple errors:', errors]];''')
+        source = """
+            exec(expr, global_dict, local_dict)
+        """
+        self.assertTranslation(source, '''\
+exec(expr, global_dict, local_dict);''')
+        source = """
+            with (a, b) as (c, d):
+                pass
+        """
+        self.assertTranslation(source, '''\
+with ([a, b] as [c, d]) {
+}''')
+        source = """
+            with (a, b) as (c, d), (e,f) as (h,g):
+                pass
+        """
+        self.assertTranslation(source, '''\
+with ([a, b] as [c, d], [e, f] as [h, g]) {
+}''')
+        source = """
+            Pxx[..., (0,-1)] = xft[..., (0,-1)]**2
+        """
+        self.assertTranslation(source, '''\
+Pxx[..., [0, -1]] = xft[..., [0, -1]] ** 2;''')
+        source = """
+            responses = {
+                v: (v.phrase, v.description)
+                for v in HTTPStatus.__members__.values()
+            }
+        """
+        self.assertTranslation(source, '''\
+const responses = new Map([v, [v.phrase, v.description]] for v in
+    HTTPStatus.__members__.values());''')
+
 
 if __name__ == '__main__':
     import argparse
