@@ -4398,6 +4398,22 @@ Pxx[..., [0, -1]] = xft[..., [0, -1]] ** 2;''')
 const responses = new Map([v, [v.phrase, v.description]] for v in
     HTTPStatus.__members__.values());''')
 
+    def test_output_formatting(self):
+        source = """
+            __all__ = ['ArgumentParser', 'ArgumentError', 'ArgumentTypeError',
+                'FileType', 'HelpFormatter', 'ArgumentDefaultsHelpFormatter',
+                'RawDescriptionHelpFormatter', 'RawTextHelpFormatter', 'Namespace',
+                'Action', 'ONE_OR_MORE', 'OPTIONAL', 'PARSER', 'REMAINDER', 'SUPPRESS',
+                'ZERO_OR_MORE']
+        """  # NOQA
+        self.maxDiff = 2000
+        self.assertTranslation(source, '''\
+const __all__ = ['ArgumentParser', 'ArgumentError', 'ArgumentTypeError',
+    'FileType', 'HelpFormatter', 'ArgumentDefaultsHelpFormatter',
+    'RawDescriptionHelpFormatter', 'RawTextHelpFormatter', 'Namespace',
+    'Action', 'ONE_OR_MORE', 'OPTIONAL', 'PARSER', 'REMAINDER', 'SUPPRESS',
+    'ZERO_OR_MORE'];''')
+
 
 if __name__ == '__main__':
     import argparse
