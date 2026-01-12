@@ -4414,6 +4414,65 @@ const __all__ = ['ArgumentParser', 'ArgumentError', 'ArgumentTypeError',
     'Action', 'ONE_OR_MORE', 'OPTIONAL', 'PARSER', 'REMAINDER', 'SUPPRESS',
     'ZERO_OR_MORE'];''')
 
+    def test_elif(self):
+        source = """
+            if a:
+                b
+            elif c:
+                d
+            elif e:
+                f
+            else:
+                g
+        """
+        self.assertTranslation(source, '''\
+if (a) {
+  b;
+}
+else if (c) {
+  d;
+}
+else if (e) {
+  f;
+}
+else {
+  g;
+}''')
+
+    def test_elif_fold(self):
+        """Test the elif code greedily folds."""
+        source = """
+            if a:
+                b
+            elif c:
+                d
+            else:
+                if e:
+                    f
+        """
+        expected = '''\
+if (a) {
+  b;
+}
+else if (c) {
+  d;
+}
+else if (e) {
+  f;
+}'''
+        self.assertTranslation(source, expected)
+        source = """
+            if a:
+                b
+            else:
+                if c:
+                    d
+                else:
+                    if e:
+                        f
+        """
+        self.assertTranslation(source, expected)
+
 
 if __name__ == '__main__':
     import argparse
