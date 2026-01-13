@@ -4473,6 +4473,40 @@ else if (e) {
         """
         self.assertTranslation(source, expected)
 
+    def test_fstrings(self):
+        source = """
+        x = f'{x}'
+        x = f'{x.y}'
+        x = f'{int(x)}'
+        x = f'a{b:c}d'
+        x = f'a{b!s:c{d}e}f'
+        x = f'{x + y}'
+        x = f'""'
+        x = f'"\\''
+        """
+        self.assertTranslation(source, '''\
+x = `${ x }`;
+x = `${ x.y }`;
+x = `${ int(x) }`;
+x = `a${ b:c }d`;
+x = `a${ b!s:c${ d }e }f`;
+x = `${ x + y }`;
+x = `""`;
+x = `"\\'`;''')
+        source = """
+        a_really_long_line_will_probably_break_things = (
+            f'a{b!s:c{d}e}fghijka{b!s:c{d}e}a{b!s:c{d}e}a{b!s:c{d}e}')
+        """
+        self.assertTranslation(source, '''\
+const a_really_long_line_will_probably_break_things = (
+    `a${ b!s:c${ d }e }fghijka${ b!s:c${ d }e }a${ b!s:c${ d }e }a${ b!s:c${ d }e }`
+    ;)''')
+        source = """
+        return f"functools.{qualname}({', '.join(args)})"
+        """
+        self.assertTranslation(source, '''\
+return `functools.${ qualname }(${ ', '.join(args) })`;''')
+
 
 if __name__ == '__main__':
     import argparse
