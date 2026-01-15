@@ -4507,6 +4507,52 @@ const a_really_long_line_will_probably_break_things = (
         self.assertTranslation(source, '''\
 return `functools.${ qualname }(${ ', '.join(args) })`;''')
 
+    def test_annassign(self):
+        source = """
+            a: int
+            (a): int
+            a.b: int
+            (a.b): int
+            b: Tuple[int, str, ...]
+            c.d[e].f: Any
+            q: 3 = (1, 2, 3)
+            t: Tuple[int, ...] = (1, 2, 3)
+            some_list: List[int] = []
+            (a): int = 0
+            a:int = 0
+            (a.b): int = 0
+            a.b: int = 0
+        """
+        self.assertTranslation(source, '''\
+a: int;
+(a): int;
+a.b: int;
+a.b: int;
+b: Tuple[int, str, ...];
+c.d[e].f: Any;
+q: 3 = [1, 2, 3];
+t: Tuple[int, ...] = [1, 2, 3];
+some_list: List[int] = [];
+(a): int = 0;
+a: int = 0;
+a.b: int = 0;
+a.b: int = 0;''')
+
+    @unittest.skipUnless(sys.version_info >= (3, 6),
+                         "typing and annotated assignment was introduced in "
+                         "Python 3.6")
+    def test_function_typing(self):
+        source = canonical("""
+        def foo(x : int) ->str:
+            i : str = '3'
+            return i
+        """)
+        self.assertTranslation(source, '''\
+function foo(x: int) -> str {
+  i: str = '3';
+  return i;
+}''')
+
 
 if __name__ == '__main__':
     import argparse
