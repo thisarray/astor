@@ -4553,6 +4553,73 @@ function foo(x: int) -> str {
   return i;
 }''')
 
+    @unittest.skipUnless(sys.version_info >= (3, 10, 0),
+                         "match statement introduced in Python 3.10")
+    def test_match_sequence(self):
+        source = canonical("""
+            match command.split():
+                case ['quit']:
+                    ...
+                # sequence pattern
+                case [1 | 2]:
+                    ...
+                # group pattern
+                case (1 | 2):
+                    ...
+        """)
+        self.assertTranslation(source, '''\
+switch (command.split()) {
+  case ['quit']: {
+    ...;
+  }
+  case [1 | 2]: {
+    ...;
+  }
+  case 1 | 2: {
+    ...;
+  }
+}''')
+
+    @unittest.skipUnless(sys.version_info >= (3, 10, 0),
+                         "match statement introduced in Python 3.10")
+    def test_match_sequence_brackets(self):
+        # There is no way to tell if brackets or parentheses were used
+        # from the AST. Syntactically they are identical.
+        source = canonical("""
+            match point:
+                case (Point(x1, y1), Point(x2, y2) as p2):
+                    ...
+                case [Point(x1, y1), Point(x2, y2) as p2]:
+                    ...
+
+        """)
+        self.assertTranslation(source, '''\
+switch (point) {
+  case [Point(x1, y1), Point(x2, y2) as p2]: {
+    ...;
+  }
+  case [Point(x1, y1), Point(x2, y2) as p2]: {
+    ...;
+  }
+}''')
+
+    @unittest.skipUnless(sys.version_info >= (3, 10, 0),
+                         "match statement introduced in Python 3.10")
+    def test_match_singleton(self):
+        source = canonical("""
+            match x:
+                case 1:
+                    print('Goodbye!')
+                    quit_game()
+        """)
+        self.assertTranslation(source, '''\
+switch (x) {
+  case 1: {
+    console.log('Goodbye!');
+    quit_game();
+  }
+}''')
+
 
 if __name__ == '__main__':
     import argparse
