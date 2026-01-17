@@ -4621,6 +4621,58 @@ switch (x) {
 }''')
 
 
+    @unittest.skipUnless(sys.version_info >= (3, 10, 0),
+                         "match statement introduced in Python 3.10")
+    def test_match_star(self):
+        source = canonical("""
+            match x:
+                case [1, 2, *rest]:
+                    print('Goodbye!')
+                    quit_game()
+                case [*_]:
+                    return 'seq'
+        """)
+        self.assertTranslation(source, '''\
+switch (x) {
+  case [1, 2, *rest]: {
+    console.log('Goodbye!');
+    quit_game();
+  }
+  case [*_]: {
+    return 'seq';
+  }
+}''')
+
+
+    @unittest.skipUnless(sys.version_info >= (3, 10, 0),
+                         "match statement introduced in Python 3.10")
+    def test_match_mapping(self):
+        source = canonical("""
+            match x:
+                case {'text': message, 'color': c, **rest}:
+                    pass
+                case {1: _, 2: _}:
+                    print('You won!')
+                    win_game()
+                case {**rest}:
+                    print('You Lose!')
+                    lose_game()
+        """)
+        self.assertTranslation(source, '''\
+switch (x) {
+  case {'text': message, 'color': c, **rest}: {
+  }
+  case {1: _, 2: _}: {
+    console.log('You won!');
+    win_game();
+  }
+  case {**rest}: {
+    console.log('You Lose!');
+    lose_game();
+  }
+}''')
+
+
 if __name__ == '__main__':
     import argparse
     import os.path
