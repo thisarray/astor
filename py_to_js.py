@@ -4672,6 +4672,77 @@ switch (x) {
   }
 }''')
 
+    @unittest.skipUnless(sys.version_info >= (3, 10, 0),
+                         "match statement introduced in Python 3.10")
+    def test_match_class(self):
+        source = canonical("""
+            match point:
+                case Point(x=0, y=0):
+                    print('Origin')
+                case Point(x=0, y=y):
+                    print(f'Y={y}')
+                case Point(x=x, y=0):
+                    print(f'X={x}')
+                case Point(1, y=1):
+                    print('1, y=1')
+                case Point():
+                    print('Somewhere else')
+                case A.B.C.D:
+                    ...
+                case _:
+                    print('Not a point')
+        """)
+        self.assertTranslation(source, '''\
+switch (point) {
+  case Point(x=0, y=0): {
+    console.log('Origin');
+  }
+  case Point(x=0, y=y): {
+    console.log(`Y=${ y }`);
+  }
+  case Point(x=x, y=0): {
+    console.log(`X=${ x }`);
+  }
+  case Point(1, y=1): {
+    console.log('1, y=1');
+  }
+  case Point(): {
+    console.log('Somewhere else');
+  }
+  case A.B.C.D: {
+    ...;
+  }
+  case _: {
+    console.log('Not a point');
+  }
+}''')
+
+    @unittest.skipUnless(sys.version_info >= (3, 10, 0),
+                         "match statement introduced in Python 3.10")
+    def test_match_guard(self):
+        source = canonical("""
+            match point:
+                case Point(x, y) if x == y:
+                    print(f'Y=X at {x}')
+                case Point(x, y) if x in (1, 2, 3):
+                    print(f'Not on the diagonal')
+                case Point(x, y) if (x := x[:0]):
+                    ...
+
+        """)
+        self.assertTranslation(source, '''\
+switch (point) {
+  case Point(x, y) if x === y: {
+    console.log(`Y=X at ${ x }`);
+  }
+  case Point(x, y) if x in [1, 2, 3]: {
+    console.log(`Not on the diagonal`);
+  }
+  case Point(x, y) if (x := x.slice(0, 0)): {
+    ...;
+  }
+}''')
+
 
 if __name__ == '__main__':
     import argparse
