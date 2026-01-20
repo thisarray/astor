@@ -4743,6 +4743,59 @@ switch (point) {
   }
 }''')
 
+    @unittest.skipUnless(sys.version_info >= (3, 10, 0),
+                         "match statement introduced in Python 3.10")
+    def test_match_capture(self):
+        # For now there is no way to check if there were parentheses around
+        # pattern or not, syntactically they are identical
+        source = canonical("""
+            match point:
+                case [Point(x1, y1), Point(x2, y2) as p2]:
+                    print('p2')
+                case (0 as z) | (1 as z) | (2 as z):
+                    ...
+
+        """)
+        self.assertTranslation(source, '''\
+switch (point) {
+  case [Point(x1, y1), Point(x2, y2) as p2]: {
+    console.log('p2');
+  }
+  case 0 as z | 1 as z | 2 as z: {
+    ...;
+  }
+}''')
+
+    @unittest.skipUnless(sys.version_info >= (3, 10, 0),
+                         "match statement introduced in Python 3.10")
+    def test_match_or(self):
+        source = canonical("""
+            match point:
+                case [x] | y:
+                    ...
+                case [x, y] | [z]:
+                    ...
+                case [x] as y:
+                    ...
+                case {0: [1, 2, {}] | True} | {1: [[]]} | {0: [1, 2, {}]} | [] | 'X' | {}:
+                    ...
+        """)
+        self.assertTranslation(source, '''\
+switch (point) {
+  case [x] | y: {
+    ...;
+  }
+  case [x, y] | [z]: {
+    ...;
+  }
+  case [x] as y: {
+    ...;
+  }
+  case {0: [1, 2, {}] | True} | {1: [[]]} | {0: [1, 2, {}]} | [] | 'X' | {}: {
+    ...;
+  }
+}''')
+
 
 if __name__ == '__main__':
     import argparse
