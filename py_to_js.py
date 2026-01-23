@@ -4796,6 +4796,65 @@ switch (point) {
   }
 }''')
 
+    @unittest.skipUnless(sys.version_info >= (3, 10, 0),
+                         "match statement introduced in Python 3.10")
+    def test_match_nested(self):
+        source = canonical("""
+            match match:
+                case case:
+                    match match:
+                        case case:
+                            pass
+        """)
+        self.assertTranslation(source, '''\
+switch (match) {
+  case case: {
+    switch (match) {
+      case case: {
+      }
+    }
+  }
+}''')
+
+    @unittest.skipUnless(sys.version_info >= (3, 10, 0),
+                         "match statement introduced in Python 3.10")
+    def test_match_call(self):
+        source = canonical("""
+            match Seq():
+                case bool(z):
+                    y = 0
+            match [match.group('grade'), match.group('material')]:
+                case ['MD' | 'HD', 'SS' as code]:
+                    print('You will get here')
+        """)
+        self.assertTranslation(source, '''\
+switch (Seq()) {
+  case bool(z): {
+    const y = 0;
+  }
+}
+switch ([match.group('grade'), match.group('material')]) {
+  case ['MD' | 'HD', 'SS' as code]: {
+    console.log('You will get here');
+  }
+}''')
+
+    @unittest.skipUnless(sys.version_info >= (3, 10, 0),
+                         "match statement introduced in Python 3.10")
+    def test_match_num(self):
+        source = canonical("""
+            match 3:
+                case 0 | 1 | 2 | 3:
+                    1
+
+        """)
+        self.assertTranslation(source, '''\
+switch (3) {
+  case 0 | 1 | 2 | 3: {
+    1;
+  }
+}''')
+
 
 if __name__ == '__main__':
     import argparse
