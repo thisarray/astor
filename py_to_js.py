@@ -4855,6 +4855,17 @@ switch (3) {
   }
 }''')
 
+    def test_unicode_literals(self):
+        source = """
+        from __future__ import (print_function, unicode_literals)
+        x = b'abc'
+        y = u'abc'
+        """
+        self.assertTranslation(source, '''\
+import { print_function, unicode_literals } from "__future__";
+const x = b'abc';
+const y = u'abc';''')
+
 
 if __name__ == '__main__':
     import argparse
