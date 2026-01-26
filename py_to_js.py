@@ -4866,6 +4866,59 @@ import { print_function, unicode_literals } from "__future__";
 const x = b'abc';
 const y = u'abc';''')
 
+    def test_slicing(self):
+        source = """
+            x[1,2]
+            x[...,...]
+            x[1,...]
+            x[...,3]
+            x[:,:]
+            x[:,]
+            x[1,:]
+            x[:,2]
+            x[1:2,]
+            x[3:4,...]
+            x[5:6,7:8]
+            x[1:2,3:4]
+            x[5:6:7,]
+            x[1:2:-3,]
+            x[4:5:6,...]
+            x[7:8:-9,...]
+            x[1:2:3,4:5]
+            x[6:7:-8,9:0]
+            x[...,1:2]
+            x[1:2,3:4]
+            x[...,1:2:3]
+            x[...,4:5:-6]
+            x[1:2,3:4:5]
+            x[1:2,3:4:-5]
+        """
+        self.assertTranslation(source, '''\
+x[1, 2];
+x[..., ...];
+x[1, ...];
+x[..., 3];
+x[.slice(0, ), .slice(0, )];
+x[.slice(0, )];
+x[1, .slice(0, )];
+x[.slice(0, ), 2];
+x[.slice(1, 2)];
+x[.slice(3, 4), ...];
+x[.slice(5, 6), .slice(7, 8)];
+x[.slice(1, 2), .slice(3, 4)];
+x[.slice(5, 6, 7)];
+x[.slice(1, 2, -3)];
+x[.slice(4, 5, 6), ...];
+x[.slice(7, 8, -9), ...];
+x[.slice(1, 2, 3), .slice(4, 5)];
+x[.slice(6, 7, -8), .slice(9, 0)];
+x[..., .slice(1, 2)];
+x[.slice(1, 2), .slice(3, 4)];
+x[..., .slice(1, 2, 3)];
+x[..., .slice(4, 5, -6)];
+x[.slice(1, 2), .slice(3, 4, 5)];
+x[.slice(1, 2), .slice(3, 4, -5)];''')
+
 
 if __name__ == '__main__':
     import argparse
