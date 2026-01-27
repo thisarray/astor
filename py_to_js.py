@@ -4919,6 +4919,28 @@ x[..., .slice(4, 5, -6)];
 x[.slice(1, 2), .slice(3, 4, 5)];
 x[.slice(1, 2), .slice(3, 4, -5)];''')
 
+    def test_non_string_leakage(self):
+        source = '''
+        tar_compression = {'gzip': 'gz', None: ''}
+        '''
+        self.assertTranslation(source, '''\
+const tar_compression = new Map([['gzip', 'gz'], [null, '']]);''')
+
+    def test_fstring_trailing_newline(self):
+        source = '''
+        x = f"""{host}\n\t{port}\n"""
+        '''
+        self.assertTranslation(source, '''\
+const x = `${ host }\n\t${ port }\n`;''')
+        source = '''
+        if 1:
+            x = f'{host}\\n\\t{port}\\n'
+        '''
+        self.assertTranslation(source, '''\
+if (1) {
+  const x = `${ host }\\n\\t${ port }\\n`;
+}''')
+
 
 if __name__ == '__main__':
     import argparse
