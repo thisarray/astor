@@ -4941,6 +4941,36 @@ if (1) {
   const x = `${ host }\\n\\t${ port }\\n`;
 }''')
 
+    def test_fstring_escaped_braces(self):
+        source = '''
+        x = f'{{hello world}}'
+        '''
+        self.assertTranslation(source, 'const x = `{hello world}`;')
+        source = '''
+        x = f'{f.name}={{self.{f.name}!r}}'
+        '''
+        self.assertTranslation(source, '''\
+const x = `${ f.name }={self.${ f.name }!r}`;''')
+
+    @unittest.skipUnless(sys.version_info >= (3, 8, 0, "alpha", 4),
+                         "f-string debugging introduced in Python 3.8")
+    def test_fstring_debugging(self):
+        source = """
+        x = f'{5=}'
+        y = f'{5=!r}'
+        z = f'{3*x+15=}'
+        f'{x=:}'
+        f'{x=:.2f}'
+        f'alpha α {pi=} ω omega'
+        """
+        self.assertTranslation(source, '''\
+const x = `5=${ 5!r }`;
+const y = `5=${ 5!r }`;
+const z = `3*x+15=${ 3 * x + 15!r }`;
+`x=${ x: }`;
+`x=${ x:.2f }`;
+`alpha α pi=${ pi!r } ω omega`;''')
+
 
 if __name__ == '__main__':
     import argparse
