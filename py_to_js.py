@@ -4971,6 +4971,19 @@ const z = `3*x+15=${ 3 * x + 15!r }`;
 `x=${ x:.2f }`;
 `alpha α pi=${ pi!r } ω omega`;''')
 
+    def test_docstring_global(self):
+        source = '''
+        SPAM = 42
+        """
+        docstring
+        """
+        '''
+        self.assertTranslation(source, '''\
+const SPAM = 42;
+"""
+docstring
+""";''')
+
 
 if __name__ == '__main__':
     import argparse
