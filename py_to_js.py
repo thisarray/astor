@@ -4984,6 +4984,41 @@ const SPAM = 42;
 docstring
 """;''')
 
+    def test_docstring_function(self):
+        source = '''
+        def f(arg):
+            """
+            docstring
+            """
+            return 3
+        '''
+        self.assertTranslation(source, '''\
+/*
+ * docstring
+ */
+function f(arg) {
+  return 3;
+}''')
+        source = '''
+        def f(arg):
+            """docstring1
+
+            docstring2
+            docstring3
+            """
+            return 3
+        '''
+        self.assertTranslation(source, '''\
+/*
+ * docstring1
+ *
+ * docstring2
+ * docstring3
+ */
+function f(arg) {
+  return 3;
+}''')
+
 
 if __name__ == '__main__':
     import argparse
