@@ -5052,6 +5052,23 @@ class Class {
 class Class {
 }''')
 
+    def test_docstring_class_variable(self):
+        source = '''
+        class Class:
+            SPAM = 42
+            """
+            docstring
+            """
+            pass
+        '''
+        self.assertTranslation(source, '''\
+class Class {
+  static SPAM = 42;
+  """
+    docstring
+    """;
+}''')
+
 
 if __name__ == '__main__':
     import argparse
