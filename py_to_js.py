@@ -5019,6 +5019,39 @@ function f(arg) {
   return 3;
 }''')
 
+    def test_docstring_class(self):
+        source = '''
+        class Class:
+            """
+            docstring
+            """
+            pass
+        '''
+        self.assertTranslation(source, '''\
+/*
+ * docstring
+ */
+class Class {
+}''')
+        source = '''
+        class Class:
+            """docstring1
+
+            docstring2
+            docstring3
+            """
+            pass
+        '''
+        self.assertTranslation(source, '''\
+/*
+ * docstring1
+ *
+ * docstring2
+ * docstring3
+ */
+class Class {
+}''')
+
 
 if __name__ == '__main__':
     import argparse
