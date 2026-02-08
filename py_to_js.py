@@ -5216,6 +5216,79 @@ class Class {
   f(arg) {
   }
 }''')
+        source = '''\
+        """docstring1
+
+        docstring2
+        docstring3
+        """
+        SPAM = 42
+        """docstring1
+
+        docstring2
+        docstring3
+        """
+
+
+        class Class:
+            """docstring1
+
+            docstring2
+            docstring3
+            """
+            SPAM = 42
+            """docstring1
+
+            docstring2
+            docstring3
+            """
+
+            def f(arg):
+                """docstring1
+
+                docstring2
+                docstring3
+                """
+                pass
+        '''
+        self.assertTranslation(source, '''\
+/*
+ * docstring1
+ *
+ * docstring2
+ * docstring3
+ */
+SPAM = 42;
+"""docstring1
+
+docstring2
+docstring3
+""";
+
+
+/*
+ * docstring1
+ *
+ * docstring2
+ * docstring3
+ */
+class Class {
+  SPAM = 42;
+  """docstring1
+
+    docstring2
+    docstring3
+    """;
+
+  /*
+   * docstring1
+   *
+   * docstring2
+   * docstring3
+   */
+  f(arg) {
+  }
+}''')
 
 
 if __name__ == '__main__':
