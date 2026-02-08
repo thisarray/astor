@@ -5165,6 +5165,58 @@ class Class {
   }
 }''')
 
+    def test_docstring_multiple(self):
+        source = '''\
+        """
+        docstring1
+        """
+        SPAM = 42
+        """
+        docstring
+        """
+
+
+        class Class:
+            """
+            docstring
+            """
+            SPAM = 42
+            """
+            docstring
+            """
+
+            def f(arg):
+                """
+                docstring
+                """
+                pass
+        '''
+        self.assertTranslation(source, '''\
+/*
+ * docstring1
+ */
+SPAM = 42;
+"""
+docstring
+""";
+
+
+/*
+ * docstring
+ */
+class Class {
+  SPAM = 42;
+  """
+    docstring
+    """;
+
+  /*
+   * docstring
+   */
+  f(arg) {
+  }
+}''')
+
 
 if __name__ == '__main__':
     import argparse
