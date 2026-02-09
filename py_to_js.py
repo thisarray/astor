@@ -5290,6 +5290,35 @@ class Class {
   }
 }''')
 
+    @unittest.skipUnless(sys.version_info >= (3, 12, 0),
+                         "type parameter introduced in Python 3.12")
+    def test_type_parameter_function(self):
+        source = '''
+        def f[T](arg: T) -> T:
+            return arg
+
+
+        def f[*V](*args: *V) -> tuple[*V,]:
+            return args
+
+
+        def f[**P](*args: P.args, **kwargs: P.kwargs):
+            pass
+        '''
+        self.assertTranslation(source, '''\
+function f[T](arg: T) -> T {
+  return arg;
+}
+
+
+function f[*V](*args: *V) -> tuple[*V] {
+  return args;
+}
+
+
+function f[**P](*args: P.args, **kwargs: P.kwargs) {
+}''')
+
 
 if __name__ == '__main__':
     import argparse
