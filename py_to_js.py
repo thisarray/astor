@@ -5319,6 +5319,33 @@ function f[*V](*args: *V) -> tuple[*V] {
 function f[**P](*args: P.args, **kwargs: P.kwargs) {
 }''')
 
+    @unittest.skipUnless(sys.version_info >= (3, 12, 0),
+                            "type parameter introduced in Python 3.12")
+    def test_type_parameter_class(self):
+        source = '''
+        class Class[T]:
+            pass
+
+
+        class Class[*V]:
+            pass
+
+
+        class Class[**P]:
+            pass
+        '''
+        self.assertTranslation(source, '''\
+class Class[T] {
+}
+
+
+class Class[*V] {
+}
+
+
+class Class[**P] {
+}''')
+
 
 if __name__ == '__main__':
     import argparse
