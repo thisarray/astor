@@ -5346,6 +5346,19 @@ class Class[*V] {
 class Class[**P] {
 }''')
 
+    @unittest.skipUnless(sys.version_info >= (3, 12, 0),
+                            "type alias statement introduced in Python 3.12")
+    def test_type_alias(self):
+        source = '''
+        type A = int
+        type B[T] = T
+        type C[*V] = tuple[*V,]
+        '''
+        self.assertTranslation(source, '''\
+type A = int
+type B[T] = T
+type C[*V] = tuple[*V]''')
+
 
 if __name__ == '__main__':
     import argparse
