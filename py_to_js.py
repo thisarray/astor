@@ -5359,6 +5359,37 @@ type A = int
 type B[T] = T
 type C[*V] = tuple[*V]''')
 
+    def test_built_in(self):
+        """Test replacing Python built-ins with JavaScript equivalents."""
+        source = '''
+        abs(x)
+        all(iterable)
+        any(iterable)
+        len(s)
+        max(iterable)
+        min(iterable)
+        pow(base, exp)
+        print('foobar')
+        reversed(seq)
+        round(number)
+        '''
+        self.assertTranslation(source, '''\
+Math.abs(x);
+(iterable).every((e) => Boolean(e));
+(iterable).some((e) => Boolean(e));
+(s).length;
+Math.max(iterable);
+Math.min(iterable);
+Math.pow(base, exp);
+console.log('foobar');
+(seq).slice().reverse();
+Math.round(number);''')
+        for python, javascript in JavaScriptGenerator.BUILTIN_REPLACEMENT_MAP.items():
+            if javascript.startswith('.'):
+                self.assertTranslation(python + '(arg)', '(arg)' + javascript + ';')
+            else:
+                self.assertTranslation(python + '(arg)', javascript + '(arg);')
+
 
 if __name__ == '__main__':
     import argparse
