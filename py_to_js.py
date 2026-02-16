@@ -5426,6 +5426,11 @@ if (h in []) {
 else {
 }''')
 
+    def test_floor_div(self):
+        """Test floor division."""
+        self.assertTranslation('WIDTH // 2', 'Math.floor(WIDTH / 2);')
+        self.assertTranslation('seconds // 60', 'Math.floor(seconds / 60);')
+
 
 if __name__ == '__main__':
     import argparse
