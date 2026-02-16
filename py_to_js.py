@@ -5390,6 +5390,42 @@ Math.round(number);''')
             else:
                 self.assertTranslation(python + '(arg)', javascript + '(arg);')
 
+    def test_operator(self):
+        """Test operator symbols."""
+        source = '''
+        if a or b:
+            pass
+        elif c and d:
+            pass
+        elif not e:
+            pass
+
+        if f is None:
+            pass
+        elif g is not None:
+            pass
+
+        if h in ():
+            pass
+        else:
+            pass
+        '''
+        self.assertTranslation(source, '''\
+if (a || b) {
+}
+else if (c && d) {
+}
+else if (!e) {
+}
+if (f == null) {
+}
+else if (g != null) {
+}
+if (h in []) {
+}
+else {
+}''')
+
 
 if __name__ == '__main__':
     import argparse
