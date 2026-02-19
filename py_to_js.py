@@ -5431,6 +5431,19 @@ else {
         self.assertTranslation('WIDTH // 2', 'Math.floor(WIDTH / 2);')
         self.assertTranslation('seconds // 60', 'Math.floor(seconds / 60);')
 
+    def test_function(self):
+        """Test a simple function definition."""
+        source = canonical("""
+        def draw():
+            screen.clear()
+            block.draw()
+        """)
+        self.assertTranslation(source, '''\
+function draw() {
+  screen.clear();
+  block.draw();
+}''')
+
 
 if __name__ == '__main__':
     import argparse
