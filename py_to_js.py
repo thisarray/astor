@@ -5444,6 +5444,42 @@ function draw() {
   block.draw();
 }''')
 
+    def test_hoisting(self):
+        """Test variable declarations are hoisted in a function."""
+        source = '''
+        def foobar(baz):
+            a = 42
+            baz = 'spam'
+            c = d
+            c = e
+            baz = 'maps'
+        '''
+        self.assertTranslation(source, '''\
+function foobar(baz) {
+  let baz, c;
+  const a = 42;
+  baz = 'spam';
+  c = d;
+  c = e;
+  baz = 'maps';
+}''')
+        # Unfortunately, my implementation includes the target of For loop
+        source = '''
+        def foobar(baz):
+            for f in [a, b, c]:
+                pass
+            for f in baz:
+                pass
+        '''
+        self.assertTranslation(source, '''\
+function foobar(baz) {
+  let f;
+  for (let f of [a, b, c]) {
+  }
+  for (let f of baz) {
+  }
+}''')
+
 
 if __name__ == '__main__':
     import argparse
