@@ -5480,6 +5480,35 @@ function foobar(baz) {
   }
 }''')
 
+    def test_method_declaration(self):
+        """Test "function" keyword and self are dropped for methods."""
+        source = '''
+        class Class:
+            def __init__(self):
+                self.foobar = 'baz'
+
+            def method(self, a, b, c):
+                self.foobar = a
+                def method_function(d, e, f):
+                    pass
+                self.foobar = b
+        '''
+        self.assertTranslation(source, '''\
+class Class {
+
+  constructor() {
+    this.foobar = 'baz';
+  }
+
+  method(a, b, c) {
+    this.foobar = a;
+
+    function method_function(d, e, f) {
+    }
+    this.foobar = b;
+  }
+}''')
+
 
 if __name__ == '__main__':
     import argparse
