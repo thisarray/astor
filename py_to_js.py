@@ -5433,11 +5433,11 @@ else {
 
     def test_function(self):
         """Test a simple function definition."""
-        source = canonical("""
+        source = '''
         def draw():
             screen.clear()
             block.draw()
-        """)
+        '''
         self.assertTranslation(source, '''\
 function draw() {
   screen.clear();
