@@ -5509,6 +5509,21 @@ class Class {
   }
 }''')
 
+    def test_class_instantiation(self):
+        """Test "new" keyword is used to instantiate a class."""
+        source = '''
+        class Class:
+            pass
+
+        a = Class()
+        '''
+        self.assertTranslation(source, '''\
+class Class {
+}
+
+
+const a = new Class();''')
+
 
 if __name__ == '__main__':
     import argparse
