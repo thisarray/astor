@@ -2171,6 +2171,45 @@ class CodegenTestCase(unittest.TestCase, Comparisons):
         """
         self.assertSrcRoundtrips(source)
 
+    def test_elif_fold(self):
+        """Test the elif code greedily folds."""
+        source = """
+            if a:
+                b
+            elif c:
+                d
+            else:
+                if e:
+                    f
+        """
+        self.assertSrcDoesNotRoundtrip(source)
+
+        expected = """\
+if a:
+    b
+elif c:
+    d
+elif e:
+    f"""
+        srctxt = canonical(source)
+        self.assertAstEqual(ast.parse(srctxt), ast.parse(expected))
+        self.assertAstEqualsSource(ast.parse(srctxt), expected)
+
+        source = """
+            if a:
+                b
+            else:
+                if c:
+                    d
+                else:
+                    if e:
+                        f
+        """
+        self.assertSrcDoesNotRoundtrip(source)
+        srctxt = canonical(source)
+        self.assertAstEqual(ast.parse(srctxt), ast.parse(expected))
+        self.assertAstEqualsSource(ast.parse(srctxt), expected)
+
     def test_fstrings(self):
         source = """
         x = f'{x}'
