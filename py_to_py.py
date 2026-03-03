@@ -3114,6 +3114,15 @@ class SourceReprTestCase(unittest.TestCase):
                 [['foobar', d[0]], ['fo\u00f6b\u00e4r'],
                  [d[1:], '\n']])
 
+            # Test a close delimiter as a part of a string does not work
+            for close in [d[1:] + '?', d[1:] + ' ?']:
+                self.assertEqual(delimiter_groups(
+                    ['foobar', d[0], 'fo\u00f6b\u00e4r', close]),
+                    [['foobar', d[0]]])
+                self.assertEqual(delimiter_groups(
+                    ['foobar', d[0], 'fo\u00f6b\u00e4r', close, '\n']),
+                    [['foobar', d[0]]])
+
 
 if __name__ == '__main__':
     import argparse
