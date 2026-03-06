@@ -2952,6 +2952,45 @@ class CodegenTestCase(unittest.TestCase, Comparisons):
         """
         self.assertSrcRoundtrips(source)
 
+    def test_elif_fold(self):
+        """Test the elif code greedily folds."""
+        source = """
+            if a:
+                b
+            elif c:
+                d
+            else:
+                if e:
+                    f
+        """
+        self.assertSrcDoesNotRoundtrip(source)
+
+        expected = """\
+if a:
+    b
+elif c:
+    d
+elif e:
+    f"""
+        srctxt = canonical(source)
+        self.assertAstEqual(ast.parse(srctxt), ast.parse(expected))
+        self.assertAstEqualsSource(ast.parse(srctxt), expected)
+
+        source = """
+            if a:
+                b
+            else:
+                if c:
+                    d
+                else:
+                    if e:
+                        f
+        """
+        self.assertSrcDoesNotRoundtrip(source)
+        srctxt = canonical(source)
+        self.assertAstEqual(ast.parse(srctxt), ast.parse(expected))
+        self.assertAstEqualsSource(ast.parse(srctxt), expected)
+
     def test_fstrings(self):
         source = """
         x = f'{x}'
@@ -3827,6 +3866,43 @@ class SourceReprTestCase(unittest.TestCase):
         self.assertEqual(6, total_length(['foobar']))
         self.assertEqual(7, total_length(['foobar', '\n']))
         self.assertEqual(13, total_length(['foobar', 'fo\u00f6b\u00e4r', '\n']))
+
+    def test_delimiter_groups(self):
+        """Test delimiter_groups() requires the delimiters exactly."""
+        self.assertEqual(delimiter_groups([]), [])
+        self.assertEqual(delimiter_groups(['']), [['']])
+        self.assertEqual(delimiter_groups(['foobar']), [['foobar']])
+        self.assertEqual(delimiter_groups(['foobar', '\n']),
+                         [['foobar', '\n']])
+        self.assertEqual(
+            delimiter_groups(['foobar', 'fo\u00f6b\u00e4r']),
+            [['foobar', 'fo\u00f6b\u00e4r']])
+        self.assertEqual(
+            delimiter_groups(['foobar', 'fo\u00f6b\u00e4r', '\n']),
+            [['foobar', 'fo\u00f6b\u00e4r', '\n']])
+        self.assertEqual(delimiter_groups(
+            ['foobar', '<', 'fo\u00f6b\u00e4r', '>']),
+            [['foobar', '<', 'fo\u00f6b\u00e4r', '>']])
+        self.assertEqual(delimiter_groups(
+            ['foobar', '<', 'fo\u00f6b\u00e4r', '>', '\n']),
+            [['foobar', '<', 'fo\u00f6b\u00e4r', '>', '\n']])
+        for d in ['()', '[]', '{}', '():']:
+            self.assertEqual(delimiter_groups(
+                ['foobar', d[0], 'fo\u00f6b\u00e4r', d[1:]]),
+                [['foobar', d[0]], ['fo\u00f6b\u00e4r'], [d[1:]]])
+            self.assertEqual(delimiter_groups(
+                ['foobar', d[0], 'fo\u00f6b\u00e4r', d[1:], '\n']),
+                [['foobar', d[0]], ['fo\u00f6b\u00e4r'],
+                 [d[1:], '\n']])
+
+            # Test a close delimiter as a part of a string does not work
+            for close in [d[1:] + '?', d[1:] + ' ?']:
+                self.assertEqual(delimiter_groups(
+                    ['foobar', d[0], 'fo\u00f6b\u00e4r', close]),
+                    [['foobar', d[0]]])
+                self.assertEqual(delimiter_groups(
+                    ['foobar', d[0], 'fo\u00f6b\u00e4r', close, '\n']),
+                    [['foobar', d[0]]])
 
 class JavaScriptTestCase(unittest.TestCase):
 
