@@ -1552,7 +1552,7 @@ class JavaScriptGenerator(SourceGenerator):
             (node.func.id == 'range')):
             # Only parse arguments for range() call
             # Make a shallow copy of the arguments to avoid changing the node
-            result = list(node.args)
+            result = list(node.args)[:3]
             if len(result) == 1:
                 # If there is one argument, then that is stop
                 # start defaults to 0
