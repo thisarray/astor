@@ -4012,6 +4012,15 @@ class JavaScriptTestCase(unittest.TestCase):
         self.assertIsInstance(result[2].op, ast.USub)
         self.assertEqual(result[2].operand.value, 10)
 
+        result = JavaScriptGenerator._get_range_arguments(
+            ast.Call(func=ast.Name(id='range', ctx=ast.Load()),
+                     args=[ast.Constant(value=1), ast.Constant(value=2),
+                           ast.Constant(value=3), ast.Constant(value=4)]))
+        self.assertEqual(len(result), 3)
+        self.assertEqual(result[0].value, 1)
+        self.assertEqual(result[1].value, 2)
+        self.assertEqual(result[2].value, 3)
+
     def test_get_variables(self):
         """Test returning all assignment target names under node."""
         for value in [None, 42, '', [],
