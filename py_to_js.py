@@ -1850,18 +1850,22 @@ class JavaScriptGenerator(SourceGenerator):
 
             # Parse integer step amount, if possible
             step = 0
+            is_decrement = False
             if isinstance(range_arguments[2], ast.Constant):
                 step = range_arguments[2].value
+                is_decrement = step < 0
             if isinstance(range_arguments[2], ast.UnaryOp):
+                if isinstance(range_arguments[2].op, ast.USub):
+                    is_decrement = True
                 if isinstance(range_arguments[2].operand, ast.Constant):
                     step = -range_arguments[2].operand.value
 
             self.write(' = ', range_arguments[0], '; ')
-            self.write(node.target, ' > ' if step < 0 else ' < ',
+            self.write(node.target, ' > ' if is_decrement else ' < ',
                        range_arguments[1], '; ', node.target)
             if abs(step) == 1:
                 # Use decrement or increment operator when step is -1 or 1
-                if step < 0:
+                if is_decrement:
                     self.write('--')
                 else:
                     self.write('++')
