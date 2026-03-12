@@ -5613,6 +5613,94 @@ class Class {
 
 const a = new Class();''')
 
+    def test_loop(self):
+        """Test translations of various loops."""
+        source = '''
+        for element in spam:
+            pass
+
+        for element in []:
+            pass
+
+        for element in [1, 2, 3]:
+            return
+
+        while True:
+            break
+
+        for i in range(42):
+            continue
+
+        for i in range(1, 10):
+            pass
+
+        for i in range(1, 100, 10):
+            pass
+
+        for i in range(2, 4, foobar):
+            pass
+
+        for i in range(10, 1):
+            pass
+
+        for i in range(100, 1, 10):
+            pass
+
+        for i in range(10, 1, -1):
+            pass
+
+        for i in range(100, 1, -10):
+            pass
+
+        for i in range(4, 2, -foobar):
+            pass
+
+        for i in range(len(a)):
+            pass
+
+        for i in range(1, len(a)):
+            pass
+
+        for i in range(1, len(a), 2):
+            pass
+        '''
+        self.assertTranslation(source, '''\
+for (let element of spam) {
+}
+for (let element of []) {
+}
+for (let element of [1, 2, 3]) {
+  return;
+}
+while (true) {
+  break;
+}
+for (let i = 0; i < 42; i++) {
+  continue;
+}
+for (let i = 1; i < 10; i++) {
+}
+for (let i = 1; i < 100; i += 10) {
+}
+for (let i = 2; i < 4; i += foobar) {
+}
+for (let i = 10; i < 1; i++) {
+}
+for (let i = 100; i < 1; i += 10) {
+}
+for (let i = 10; i > 1; i--) {
+}
+for (let i = 100; i > 1; i += -10) {
+}
+for (let i = 4; i > 2; i += -foobar) {
+}
+for (let i = 0; i < (a).length; i++) {
+}
+for (let i = 1; i < (a).length; i++) {
+}
+for (let i = 1; i < (a).length; i += 2) {
+}''')
+
 
 if __name__ == '__main__':
     import argparse
