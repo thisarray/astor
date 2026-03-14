@@ -5701,6 +5701,15 @@ for (let i = 1; i < (a).length; i++) {
 for (let i = 1; i < (a).length; i += 2) {
 }''')
 
+    def test_set(self):
+        """Test creating a set."""
+        self.assertTranslation("{'jack', 'sjoerd'}",
+                               "new Set(['jack', 'sjoerd']);")
+        self.assertTranslation('set()', 'new Set();')
+        self.assertTranslation("set('foobar')", "new Set('foobar');")
+        self.assertTranslation("set(['a', 'b', 'foo'])",
+                               "new Set(['a', 'b', 'foo']);")
+
 
 if __name__ == '__main__':
     import argparse
