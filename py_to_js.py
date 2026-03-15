@@ -5709,6 +5709,11 @@ for (let i = 1; i < (a).length; i += 2) {
         self.assertTranslation("set('foobar')", "new Set('foobar');")
         self.assertTranslation("set(['a', 'b', 'foo'])",
                                "new Set(['a', 'b', 'foo']);")
+        # JavaScript does not have a frozenset so the translation is the same
+        self.assertTranslation('frozenset()', 'new Set();')
+        self.assertTranslation("frozenset('foobar')", "new Set('foobar');")
+        self.assertTranslation("frozenset(['a', 'b', 'foo'])",
+                               "new Set(['a', 'b', 'foo']);")
 
 
 if __name__ == '__main__':
