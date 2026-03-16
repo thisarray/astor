@@ -5715,6 +5715,13 @@ for (let i = 1; i < (a).length; i += 2) {
         self.assertTranslation("frozenset(['a', 'b', 'foo'])",
                                "new Set(['a', 'b', 'foo']);")
 
+    def test_lambda(self):
+        """Test lambda expressions."""
+        self.assertTranslation('lambda a, b: a + b', '(a, b) => (a + b);')
+        self.assertTranslation('lambda x: x + n', '(x) => (x + n);')
+        self.assertTranslation('lambda pair: pair[1]',
+                               '(pair) => (pair[1]);')
+
 
 if __name__ == '__main__':
     import argparse
