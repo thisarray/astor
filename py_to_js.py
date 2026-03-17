@@ -5722,6 +5722,16 @@ for (let i = 1; i < (a).length; i += 2) {
         self.assertTranslation('lambda pair: pair[1]',
                                '(pair) => (pair[1]);')
 
+    def test_if_expression(self):
+        """Test if expressions."""
+        self.assertTranslation('1 if 2 else 3', '(2) ? 1 : 3;')
+        self.assertTranslation("',' if trailing else ''",
+                               "(trailing) ? ',' : '';")
+        self.assertTranslation(
+            's.image = "bab"+("s" if s.life > 0 and s.time0 > 0 else str(state.pc1>>4&1))',
+            '''s.image = 'bab' + ((s.life > 0 && s.time0 > 0) ? 's' : str(state.pc1 >> 4 & 1)
+    );''')
+
 
 if __name__ == '__main__':
     import argparse
